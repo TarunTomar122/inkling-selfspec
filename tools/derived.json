@@ -1,0 +1,188 @@
+{
+ "source": "router_v2/calB_v3/pairs.jsonl + router_v2/calB_ext/pairs.jsonl (pooled 75); router_v2/chat_check/pairs.jsonl (chat 30); method: tools/derive.py; arm: the router (v3)",
+ "arm": "specp1:12:3:look2x15",
+ "pooled75": {
+  "by_family": {
+   "bfcl": {
+    "n": 10,
+    "stock_mean_s": 26.688290475493012,
+    "router_mean_s": 16.52539251347625,
+    "speedup_x": 1.6149867819314456,
+    "time_saved": 0.38079988567829104,
+    "time_saved_ci95": [
+     0.3335463512705694,
+     0.42223087049312
+    ]
+   },
+   "crux": {
+    "n": 10,
+    "stock_mean_s": 106.85663265645826,
+    "router_mean_s": 53.33492165549693,
+    "speedup_x": 2.0035021959284185,
+    "time_saved": 0.5008740184901059,
+    "time_saved_ci95": [
+     0.454576086975095,
+     0.5798860643663399
+    ]
+   },
+   "gsm8k": {
+    "n": 12,
+    "stock_mean_s": 43.70315544902356,
+    "router_mean_s": 26.849378069494055,
+    "speedup_x": 1.6277157458138132,
+    "time_saved": 0.3856421168304006,
+    "time_saved_ci95": [
+     0.2709070400183581,
+     0.46272838795868143
+    ]
+   },
+   "ifeval": {
+    "n": 10,
+    "stock_mean_s": 257.58010699089397,
+    "router_mean_s": 123.57302063599325,
+    "speedup_x": 2.0844364381902007,
+    "time_saved": 0.5202540208574343,
+    "time_saved_ci95": [
+     0.3476335090985191,
+     0.6302788475610479
+    ]
+   },
+   "math": {
+    "n": 12,
+    "stock_mean_s": 108.23038573435177,
+    "router_mean_s": 62.82870564749118,
+    "speedup_x": 1.7226263794386083,
+    "time_saved": 0.41949106786238066,
+    "time_saved_ci95": [
+     0.3141649961902302,
+     0.47799234574386495
+    ]
+   },
+   "mmlu_pro": {
+    "n": 9,
+    "stock_mean_s": 241.65569019706612,
+    "router_mean_s": 120.40232934011114,
+    "speedup_x": 2.007068231333298,
+    "time_saved": 0.5017608348393325,
+    "time_saved_ci95": [
+     0.43095477093538626,
+     0.5581720053693477
+    ]
+   },
+   "proc": {
+    "n": 12,
+    "stock_mean_s": 128.54838477286123,
+    "router_mean_s": 67.00791898597457,
+    "speedup_x": 1.918405864831703,
+    "time_saved": 0.4787338704848426,
+    "time_saved_ci95": [
+     0.41966640652167275,
+     0.529858695350323
+    ]
+   }
+  },
+  "all": {
+   "n": 75,
+   "stock_mean_s": 126.02579499302517,
+   "router_mean_s": 65.30915126061576,
+   "speedup_x": 1.9296804898002735,
+   "time_saved": 0.4817794939184453,
+   "time_saved_ci95": [
+    0.4346943911228297,
+    0.5238052339079297
+   ]
+  },
+  "counters": {
+   "rounds": 16425,
+   "tokens": 52989,
+   "tokens_per_round": 3.2261187214611873,
+   "lookup_rounds": 6214,
+   "lookup_round_share": 0.37832572298325723,
+   "identical_items": 17,
+   "items": 75
+  },
+  "token_sources": {
+   "copied": 14157,
+   "drafted": 22438,
+   "own": 16425,
+   "total_before_cut": 53020,
+   "copied_share": 0.2670124481327801,
+   "drafted_share": 0.42319879290833645,
+   "own_share": 0.3097887589588834,
+   "slower_items": 0,
+   "max_item_ratio": 0.9897244457896524
+  }
+ },
+ "calB42": {
+  "counters": {
+   "rounds": 9844,
+   "tokens": 31911,
+   "tokens_per_round": 3.2416700528240554,
+   "lookup_rounds": 3721,
+   "lookup_round_share": 0.377996749288907,
+   "identical_items": 6,
+   "items": 42
+  }
+ },
+ "chat30": {
+  "by_kind": {
+   "multi": {
+    "n": 15,
+    "stock_mean_s": 176.1844802347334,
+    "router_mean_s": 111.61741450393363,
+    "speedup_x": 1.5784676702802887,
+    "time_saved": 0.36647419593812147,
+    "time_saved_ci95": [
+     0.22364127125671573,
+     0.46490983365788285
+    ]
+   },
+   "single": {
+    "n": 15,
+    "stock_mean_s": 167.8754418274666,
+    "router_mean_s": 111.94539533013351,
+    "speedup_x": 1.4996190002491137,
+    "time_saved": 0.33316395708917934,
+    "time_saved_ci95": [
+     0.17310649994968585,
+     0.472876845824051
+    ]
+   }
+  },
+  "all": {
+   "n": 30,
+   "stock_mean_s": 172.0299610311,
+   "router_mean_s": 111.78140491703357,
+   "speedup_x": 1.5389854972639154,
+   "time_saved": 0.3502212972260951,
+   "time_saved_ci95": [
+    0.24613951371204867,
+    0.4369849662525713
+   ]
+  },
+  "counters": {
+   "rounds": 12036,
+   "tokens": 32430,
+   "tokens_per_round": 2.6944167497507476,
+   "lookup_rounds": 3692,
+   "lookup_round_share": 0.30674642738451313,
+   "identical_items": 0,
+   "items": 30
+  },
+  "token_sources": {
+   "copied": 7614,
+   "drafted": 12787,
+   "own": 12036,
+   "total_before_cut": 32437,
+   "copied_share": 0.23473194191817986,
+   "drafted_share": 0.3942103153805839,
+   "own_share": 0.37105774270123626,
+   "slower_items": 7,
+   "max_item_ratio": 1.2497687313230479
+  }
+ },
+ "speedup_x": {
+  "pooled75": 1.9296804898002735,
+  "chat30": 1.5389854972639154
+ }
+}

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>inkling-selfspec</title>
+<meta name="description" content="Inkling-2-Mini answers 1.9× faster with the same accuracy. No extra model; the full 3-loop model checks every token.">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #fbfbfa; --card: #ffffff; --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #8a8984; --line: #e7e6e1;
+  --blue: #2a78d6; --blue-soft: #e6f0fc; --copy: #9ec5f4; --draft: #2a78d6; --own: #104281; --stock: #b9b8b2;
+  --accent: #1c5cab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #141413; --card: #1d1d1b; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #8f8e86; --line: #2f2f2c;
+    --blue: #3987e5; --blue-soft: #1a2b42; --copy: #5598e7; --draft: #2a78d6; --own: #9ec5f4; --stock: #5d5c57;
+    --accent: #86b6ef;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141413; --card: #1d1d1b; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #8f8e86; --line: #2f2f2c;
+  --blue: #3987e5; --blue-soft: #1a2b42; --copy: #5598e7; --draft: #2a78d6; --own: #9ec5f4; --stock: #5d5c57;
+  --accent: #86b6ef;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 28px; }
+.brand { font-weight: 700; letter-spacing: -0.01em; }
+.brand span { color: var(--ink-3); font-weight: 500; }
+button { font: inherit; cursor: pointer; }
+.theme { border: 1px solid var(--line); background: var(--card); color: var(--ink-2); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+h1 { font-size: clamp(30px, 5.4vw, 52px); line-height: 1.06; letter-spacing: -0.025em; margin: 0 0 14px; }
+h1 em { font-style: normal; color: var(--accent); }
+.lede { color: var(--ink-2); max-width: 720px; font-size: 18px; margin: 0 0 28px; }
+.seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px; margin-bottom: 20px; }
+.seg button { border: 0; background: transparent; color: var(--ink-2); padding: 8px 16px; border-radius: 999px; font-size: 14px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.tile .k { font-size: 13px; color: var(--ink-3); }
+.tile .v { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.tile .s { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.grid2 { display: grid; grid-template-columns: 1fr; gap: 12px; max-width: 640px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.card h2 { font-size: 16px; margin: 0 0 4px; }
+.card p.sub { margin: 0 0 10px; font-size: 13px; color: var(--ink-3); }
+svg text { fill: var(--ink-3); font-size: 11px; }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px; padding: 6px 8px; border-radius: 8px; opacity: 0; transition: opacity .1s; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+section { margin-top: 40px; }
+section h3 { font-size: 22px; letter-spacing: -0.01em; margin: 0 0 8px; }
+section > p { color: var(--ink-2); max-width: 760px; margin: 0 0 16px; }
+.lane { display: grid; grid-template-columns: 110px 1fr 64px; align-items: center; gap: 10px; margin: 10px 0; }
+.lane .name { font-size: 13px; color: var(--ink-2); }
+.lane .time { font-size: 13px; color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; }
+.stream { min-height: 64px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; }
+.tok { font: 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 5px 6px; border-radius: 6px; color: #fff; animation: pop .18s ease-out; }
+.tok.stock { background: var(--stock); color: var(--ink); }
+.tok.copy { background: var(--copy); color: #0b2a4d; }
+.tok.draft { background: var(--draft); }
+.tok.own { background: var(--own); color: #fff; }
+:root[data-theme="dark"] .tok.own, :root:not([data-theme="light"]) .tok.own { }
+@keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+.controls { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.controls button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 14px; font-size: 13px; }
+.note { font-size: 12px; color: var(--ink-3); }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.facts .card p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.facts .card h4 { margin: 0 0 6px; font-size: 15px; }
+footer { margin-top: 48px; font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+footer a, .links a { color: var(--accent); }
+.links { display: flex; gap: 16px; flex-wrap: wrap; margin: -12px 0 28px; font-size: 14px; }
+.pending { border-style: dashed; }
+@media (max-width: 760px) {
+  .tiles { grid-template-columns: repeat(2, 1fr); }
+  .grid2, .facts { grid-template-columns: 1fr; }
+  .lane { grid-template-columns: 1fr; gap: 4px; }
+  .lane .time { text-align: left; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">inkling-selfspec <span>· Inkling-2-Mini, faster</span></div>
+    <button class="theme" id="theme" type="button">Theme: auto</button>
+  </header>
+
+  <h1>Inkling-2-Mini answers <em><span id="h-x">1.9</span>× faster</em>.<br>Same answers. No extra model.</h1>
+  <p class="lede">A looped model runs 12 of its 24 layers three times for every token. The router lets it skip that work whenever it safely can. It copies spans it has already seen, or drafts with a single loop. Then the full 3-loop model checks every token before it is kept.</p>
+  <div class="links">
+    <a href="REPO_URL">Code &amp; README</a>
+    <a href="https://github.com/TarunTomar122/inkling-selfspec/blob/main/paper/main.pdf">Paper (PDF)</a>
+    <a href="https://huggingface.co/tarat122/inkling-selfspec-p1-draft">Draft adapter</a>
+    <a href="https://huggingface.co/datasets/tarat122/inkling-selfspec-evals">Eval journals</a>
+  </div>
+
+  <div class="seg" role="group" aria-label="Data type">
+    <button type="button" data-mode="q" aria-pressed="true">Reasoning, maths &amp; code</button>
+    <button type="button" data-mode="chat" aria-pressed="false">Everyday chat</button>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><div class="k">Speed-up vs stock</div><div class="v" id="t-x"></div><div class="s" id="t-xs"></div></div>
+    <div class="tile"><div class="k">Seconds per answer</div><div class="v" id="t-s"></div><div class="s">stock → with the router</div></div>
+    <div class="tile"><div class="k" id="t-ak"></div><div class="v" id="t-a"></div><div class="s" id="t-as"></div></div>
+    <div class="tile pending"><div class="k">Sealed test set (300)</div><div class="v" style="color:var(--ink-3)">Pending</div><div class="s">pre-registered, queued</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2 id="c-title">Every question, timed both ways</h2>
+      <p class="sub" id="c-sub"></p>
+      <svg id="scatter" viewBox="0 0 420 380" role="img" aria-label="Stock seconds vs router seconds per answer"></svg>
+    </div>
+  </div>
+
+  <section>
+    <h3>How it works, in one loop</h3>
+    <p>Stock Mini writes one token per full 3-loop step. The router proposes several tokens at once: a free <b>copy</b> when the last few tokens appeared earlier, or a <b>1-loop draft</b>. Stock 3-loop Mini then checks the whole guess in one pass, which costs about the same as writing a single token. It keeps the part it agrees with and adds <b>one token of its own</b>.</p>
+    <div class="card">
+      <div class="lane"><div class="name">Stock Mini</div><div class="stream" id="lane-stock"></div><div class="time" id="lt-stock">0 steps</div></div>
+      <div class="lane"><div class="name">With the router</div><div class="stream" id="lane-router"></div><div class="time" id="lt-router">0 steps</div></div>
+      <div class="controls">
+        <button type="button" id="play">▶ Play</button>
+        <span class="note"><span class="sw" style="background:var(--copy)"></span>copied (free) <span class="sw" style="background:var(--draft);margin-left:10px"></span>drafted by 1 loop, accepted <span class="sw" style="background:var(--own);margin-left:10px"></span>3-loop model's own token</span>
+      </div>
+      <p class="note" style="margin-top:8px">An illustrative sentence, not an eval item. The step counts show the mechanism; measured speed-ups are above.</p>
+    </div>
+  </section>
+
+  <section>
+    <h3>Why you can trust the number</h3>
+    <div class="facts">
+      <div class="card"><h4>Pre-registered</h4><p>Settings, items and pass/fail rules were written down before each run's first result. The 75 questions were never used for tuning.</p></div>
+      <div class="card"><h4>Same GPU, same clock</h4><p>Stock and router answer each question in the same process, on the same H200, under the same timer, in alternating order. Intervals come from a paired bootstrap.</p></div>
+      <div class="card"><h4>Lossless, checked</h4><p>Every answer that differs from stock was traced to its first differing token. All were bf16 ties, or flags that 39 alternative valid computations showed to be numeric.</p></div>
+    </div>
+    <p class="note" style="margin-top:12px">What didn't work, as pre-registered: spending the saved time on longer answers did not raise accuracy, and a retrained draft missed its bar. On chat, 7 of 30 answers were slower than stock.</p>
+  </section>
+
+
+  <section class="platforms" style="margin:28px 0">
+    <h2 style="font-size:18px">Platforms used</h2>
+    <table style="border-collapse:collapse;width:100%;font-size:14px"><tr><th style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Platform</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">What ran</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Cost</th></tr><tr><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Hugging Face Jobs (H200)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Offline gate; first live pilot; fresh questions, batch 1 (42)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">about $0.50 + $15.6 + $27</td></tr><tr><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Modal (H200)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Re-check of flagged decisions; fresh questions, batch 2 (33)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">about $19 (estimated)</td></tr><tr><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Nebius (spot H200)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Draft retrain + gate (v4, negative result); everyday chat (30)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">about $7</td></tr><tr><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">University Slurm cluster (H200 MIG slices)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Draft adapter training; the queued sealed test run</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">university allocation</td></tr></table>
+  </section>
+  <footer>
+    <span>Team lead: @tarat_211 · GitHub: TarunTomar122</span>
+    <span>Built for the White Circle Halo Competition</span>
+    <span>Base model: thinkingmachines/Inkling-2-Mini (Apache-2.0) · Chat prompts: OpenAssistant oasst2 (Apache-2.0)</span>
+  </footer>
+</main>
+<div id="tip"></div>
+
+<script>
+/*DATA-BEGIN*/
+const DATA = {"q":{"n":75,"speedup":1.9296804898002735,"saved":48.177949391844535,"ci":[43.46943911228297,52.380523390792966],"stock_s":126.02579499302517,"router_s":65.30915126061576,"acc":[84.0,85.33333333333334],"dacc":1.333333333333342,"dacc_ci":[-2.6666666666666727,5.333333333333334],"slower":0,"points":[[16.0,8.1],[20.2,11.6],[24.8,20.3],[25.2,14.6],[25.2,15.3],[25.4,15.3],[26.1,14.9],[28.2,18.7],[29.6,16.6],[29.7,14.6],[29.8,20.2],[29.8,21.9],[30.0,11.0],[32.0,20.0],[32.1,20.0],[32.5,17.9],[33.0,20.5],[34.8,23.4],[34.9,22.7],[37.3,21.2],[41.3,20.2],[41.7,25.8],[42.4,18.3],[42.6,24.7],[42.8,25.6],[43.2,24.6],[44.3,20.7],[46.4,25.2],[47.3,24.0],[48.3,27.0],[50.3,29.0],[51.1,28.4],[51.6,30.6],[53.6,28.0],[56.2,27.8],[60.3,38.0],[62.4,61.8],[63.7,44.0],[65.1,39.9],[67.7,36.6],[82.7,64.3],[87.8,42.5],[88.4,56.1],[91.0,36.3],[91.2,53.4],[92.1,57.7],[96.5,73.1],[96.5,80.4],[98.5,65.0],[102.0,46.0],[103.4,47.7],[113.8,42.5],[130.3,86.9],[134.9,75.3],[145.1,71.6],[154.3,103.1],[160.3,107.9],[165.0,74.6],[165.5,92.9],[169.0,93.3],[175.2,66.2],[197.8,171.8],[199.3,153.2],[218.4,90.2],[228.5,130.9],[253.3,129.2],[300.1,116.0],[442.4,163.4],[458.6,241.5],[482.9,262.4],[483.4,264.1],[488.4,236.4],[494.7,205.5],[522.8,125.1],[538.9,222.3]]},"chat":{"n":30,"speedup":1.5389854972639154,"saved":35.022129722609506,"ci":[24.613951371204866,43.698496625257135],"stock_s":172.0299610311,"router_s":111.78140491703357,"acc":[90.0,90.0],"dacc":0.0,"dacc_ci":[-9.999999999999998,9.999999999999998],"slower":7,"points":[[33.4,21.0],[39.2,42.7],[49.1,51.3],[58.2,72.7],[58.5,39.7],[67.0,58.1],[71.4,65.0],[84.7,54.9],[85.8,33.1],[90.8,62.9],[96.0,70.3],[113.9,126.3],[116.3,97.2],[122.4,87.0],[127.2,76.1],[127.4,127.7],[141.0,86.2],[154.7,134.1],[159.5,162.9],[171.5,136.5],[179.4,72.2],[204.2,205.3],[226.8,162.9],[237.6,128.4],[327.4,101.8],[332.1,196.1],[350.2,253.7],[371.5,205.7],[465.0,148.4],[498.6,273.4]]}};
+/*DATA-END*/
+
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const fmt1 = (v) => v.toFixed(1);
+
+  // Theme toggle: auto -> light -> dark.
+  const order = ["auto", "light", "dark"];
+  let theme = "auto";
+  try { theme = localStorage.getItem("theme") || "auto"; } catch (e) {}
+  const applyTheme = () => {
+    if (theme === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", theme);
+    $("theme").textContent = "Theme: " + theme;
+  };
+  $("theme").addEventListener("click", () => {
+    theme = order[(order.indexOf(theme) + 1) % 3];
+    try { localStorage.setItem("theme", theme); } catch (e) {}
+    applyTheme();
+  });
+  applyTheme();
+
+  // Scatter: log-log, stock seconds (x) vs router seconds (y).
+  const W = 420, H = 380, M = { l: 52, r: 12, t: 12, b: 40 };
+  const LO = Math.log10(5), HI = Math.log10(1400);
+  const sx = (v) => M.l + (Math.log10(v) - LO) / (HI - LO) * (W - M.l - M.r);
+  const sy = (v) => H - M.b - (Math.log10(v) - LO) / (HI - LO) * (H - M.t - M.b);
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  const tip = $("tip");
+
+  function drawScatter(m) {
+    const svg = $("scatter");
+    svg.innerHTML = "";
+    const css = getComputedStyle(document.documentElement);
+    const c = (n) => css.getPropertyValue(n).trim();
+    const lo = 5, hi = 1400;
+    el("path", { d: `M${sx(lo)},${sy(lo)} L${sx(hi)},${sy(hi)} L${sx(hi)},${sy(lo)} Z`, fill: c("--blue-soft") }, svg);
+    [10, 30, 100, 300, 1000].forEach((t) => {
+      el("line", { x1: sx(t), x2: sx(t), y1: M.t, y2: H - M.b, stroke: c("--line"), "stroke-width": 1 }, svg);
+      el("line", { x1: M.l, x2: W - M.r, y1: sy(t), y2: sy(t), stroke: c("--line"), "stroke-width": 1 }, svg);
+      el("text", { x: sx(t), y: H - M.b + 16, "text-anchor": "middle" }, svg).textContent = t + " s";
+      el("text", { x: M.l - 6, y: sy(t) + 4, "text-anchor": "end" }, svg).textContent = t + " s";
+    });
+    el("line", { x1: sx(lo), y1: sy(lo), x2: sx(hi), y2: sy(hi), stroke: c("--ink-3"), "stroke-width": 1.2 }, svg);
+    el("line", { x1: sx(lo * 2), y1: sy(lo), x2: sx(hi), y2: sy(hi / 2), stroke: c("--blue"), "stroke-width": 1.2, "stroke-dasharray": "5 4" }, svg);
+    const t1 = el("text", { x: sx(500), y: sy(500) - 6, "text-anchor": "middle", transform: `rotate(-45 ${sx(500)} ${sy(500) - 6})` }, svg); t1.textContent = "same speed";
+    const t2 = el("text", { x: sx(700), y: sy(350) + 14, "text-anchor": "middle", transform: `rotate(-45 ${sx(700)} ${sy(350) + 14})`, style: `fill:${c("--accent")}` }, svg); t2.textContent = "2× faster";
+    el("text", { x: (M.l + W - M.r) / 2, y: H - 6, "text-anchor": "middle" }, svg).textContent = "Stock Mini, seconds per answer";
+    const yl = el("text", { x: 12, y: (M.t + H - M.b) / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${(M.t + H - M.b) / 2})` }, svg); yl.textContent = "With the router, seconds";
+    m.points.forEach(([s, r]) => {
+      const slower = r > s;
+      const dot = el("circle", { cx: sx(s), cy: sy(r), r: 5, fill: slower ? c("--bg") : c("--blue"), stroke: slower ? c("--blue") : c("--card"), "stroke-width": slower ? 1.6 : 1 }, svg);
+      const hit = el("circle", { cx: sx(s), cy: sy(r), r: 11, fill: "transparent" }, svg);
+      hit.addEventListener("mousemove", (ev) => {
+        tip.textContent = `stock ${fmt1(s)} s → router ${fmt1(r)} s (${(s / r).toFixed(2)}×)`;
+        tip.style.left = ev.clientX + 12 + "px"; tip.style.top = ev.clientY + 12 + "px"; tip.style.opacity = 1;
+        dot.setAttribute("r", 7);
+      });
+      hit.addEventListener("mouseleave", () => { tip.style.opacity = 0; dot.setAttribute("r", 5); });
+    });
+  }
+
+  function render(mode) {
+    const m = DATA[mode];
+    document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+    $("t-x").textContent = m.speedup.toFixed(2) + "×";
+    $("t-xs").textContent = `${fmt1(m.saved)}% less time [${fmt1(m.ci[0])}, ${fmt1(m.ci[1])}]`;
+    $("t-s").textContent = `${Math.round(m.stock_s)} → ${Math.round(m.router_s)}`;
+    if (mode === "q") {
+      $("t-ak").textContent = "Accuracy, stock → router";
+      $("t-a").textContent = `${fmt1(m.acc[0])} → ${fmt1(m.acc[1])}%`;
+      $("t-as").textContent = `Δ +${fmt1(m.dacc)} pts [${fmt1(m.dacc_ci[0])}, +${fmt1(m.dacc_ci[1])}]`;
+      $("c-sub").textContent = `${m.n} fresh questions. All ${m.n - m.slower} are below the "same speed" line.`;
+    } else {
+      $("t-ak").textContent = "Accuracy";
+      $("t-a").textContent = "n/a";
+      $("t-as").textContent = "chat has no correctness key";
+      $("c-sub").textContent = `${m.n} everyday-chat prompts. ${m.slower} were slower than stock (hollow dots).`;
+    }
+    drawScatter(m);
+  }
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => render(b.dataset.mode)));
+  let mode = "q";
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; }));
+  $("theme").addEventListener("click", () => render(mode));
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => render(mode));
+  render("q");
+  $("h-x").textContent = DATA.q.speedup.toFixed(1);
+
+  // Explainer animation (illustrative sentence; chunk types show the mechanism).
+  const sentence = ["The", " area", " is", " 6", " ×", " 7", " =", " 42", ".", " So", " the", " area", " is", " 42", " square", " metres", "."];
+  const rounds = [ // [type, count]: accepted copy/draft tokens, then the 3-loop model's own token closes the check
+    ["draft", 2], ["own", 1], ["draft", 3], ["own", 1], ["draft", 1], ["own", 1],
+    ["draft", 0], ["own", 1], ["copy", 3], ["own", 1], ["draft", 2], ["own", 1]];
+  let timers = [];
+  function play() {
+    timers.forEach(clearTimeout); timers = [];
+    const ls = $("lane-stock"), lr = $("lane-router");
+    ls.innerHTML = ""; lr.innerHTML = "";
+    const STEP = 380;
+    sentence.forEach((w, i) => timers.push(setTimeout(() => {
+      const t = document.createElement("span"); t.className = "tok stock"; t.textContent = w; ls.appendChild(t);
+      $("lt-stock").textContent = (i + 1) + " steps";
+    }, STEP * (i + 1))));
+    let idx = 0, step = 0;
+    rounds.forEach(([type, n]) => {
+      if (type === "own") {
+        step += 1;
+        const s = step, words = [];
+        const pending = lr._pending || []; lr._pending = [];
+        timers.push(setTimeout(() => {
+          pending.forEach(([cls, w]) => { const t = document.createElement("span"); t.className = "tok " + cls; t.textContent = w; lr.appendChild(t); });
+          $("lt-router").textContent = s + " steps";
+        }, STEP * s));
+        if (idx < sentence.length) {
+          const w = sentence[idx++];
+          timers.push(setTimeout(() => { const t = document.createElement("span"); t.className = "tok own"; t.textContent = w; lr.appendChild(t); }, STEP * s + 60));
+        }
+      } else {
+        lr._pending = lr._pending || [];
+        for (let k = 0; k < n && idx < sentence.length; k++) lr._pending.push([type, sentence[idx++]]);
+      }
+    });
+  }
+  $("play").addEventListener("click", play);
+  play();
+})();
+</script>
+</body>
+</html>

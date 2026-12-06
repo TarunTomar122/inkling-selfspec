@@ -1,0 +1,167 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+
+\newcommand{\todo}[1]{\textcolor{red!70!black}{\textbf{[TODO: #1]}}}
+
+\title{\textbf{inkling-selfspec: Making a Looped Model Answer 1.9$\times$ Faster\\without Changing Its Answers}}
+\author{Team lead: @tarat\_211 \quad (GitHub: TarunTomar122)\\ \small Built for the White Circle Halo Competition}
+\date{December 2026 \\ \small Draft: the sealed test-set result is pending.}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Inkling-2-Mini is a looped language model: 24 layers, with layers 6--17 run three times for every token. We make it answer faster without changing what it answers, and without a second model. A \emph{router} decides, token by token, how much of the model to spend. It can copy a span from earlier in the text for free, draft with a single loop plus a small distilled LoRA, or run the full three loops. Stock 3-loop Mini checks each proposed block in one forward pass and keeps only the tokens it would have chosen greedily. We pre-registered the evaluation, used fresh questions never seen during tuning, and timed stock and router on the same GPU in the same process. On 75 fresh reasoning, maths and code questions, the router needed \textbf{48.2\% less wall time} than stock (95\% CI [43.5, 52.4]; 1.93$\times$), with accuracy 85.3\% against 84.0\% (paired $\Delta$ +1.3\,pp [$-2.7$, +5.3]). On 30 everyday-conversation prompts it needed 35.0\% less time [24.6, 43.7]. Every output that differs from stock was traced to its first differing token, and every decision flagged as a possible defect was shown to be bf16 numerics. We report two negative results. The pre-registered 300-item sealed test is pending.
+\end{abstract}
+
+\section{Introduction}
+A looped model reuses a block of layers several times per token. That buys quality without extra parameters, but it multiplies the cost of every token. Most tokens in a long reasoning answer are easy: a repeated variable name, the rest of a word, a phrase copied from the question. They do not need three passes of the core.
+
+Our goal was a practical one: make Inkling-2-Mini faster in the setting it is actually evaluated in (batch-1 greedy decoding) \emph{without changing its answers} and without serving another model. The tools are known: speculative decoding, self-drafting from fewer loops, and prompt lookup (\S\ref{sec:related}). We do not claim novelty for either drafting idea. Our contribution is engineering and evidence:
+\begin{itemize}
+  \item a working router for a production looped model that combines a LoRA-tuned 1-loop self-draft with free context copies, verified by the unmodified 3-loop model (\S\ref{sec:method});
+  \item a pre-registered, paired, same-GPU evaluation on fresh questions and on everyday chat (\S\ref{sec:protocol}, \S\ref{sec:results});
+  \item an audit of every divergence from stock (\S\ref{sec:lossless}), and the negative results (\S\ref{sec:negative}).
+\end{itemize}
+
+\section{Method}\label{sec:method}
+\paragraph{Model.} \texttt{thinkingmachines/Inkling-2-Mini} (revision \texttt{fcd43a42}, Apache-2.0) has 24 layers and 128 routed experts (top-8). One forward runs layers 6--17 three times.
+
+\paragraph{Draft adapter p1.} The same checkpoint run at one loop, with a LoRA (r64, $\alpha$ 128) on the 120 text-tower attention projections (30.9M parameters). It was distilled from 3-loop Mini on verified reasoning traces: 3 epochs (450 steps) on 1,237 traces of at most 1,024 tokens, then a 1-epoch anneal at learning rate $3\times10^{-5}$ on the 536 traces of at most 512 tokens. Teacher-forced on 132,402 stock tokens of the calibration set, p1's greedy token matches stock's 89.3\% of the time.
+
+\paragraph{One round of the router.} Given the committed text (prompt + answer so far):
+\begin{enumerate}
+  \item \textbf{Copy.} For $n=4,3,2$: if the last $n$ tokens occurred earlier, propose the up to 15 tokens that followed the most recent occurrence. This costs nothing.
+  \item \textbf{Draft.} Otherwise switch the weight bank to p1 (1 loop) and propose greedily up to $K=12$ tokens. Stop after the first proposal whose top-1 minus top-2 logit margin is below $\tau=3.0$.
+  \item \textbf{Check.} Switch to pristine Mini (3 loops). Run one forward over [last token, $d_1..d_k$] and take the argmax $t_0..t_k$ at every position. With $a$ the matched-prefix length, emit $d_1..d_a, t_a$.
+  \item \textbf{Roll back} both KV caches past the accepted prefix.
+\end{enumerate}
+On an H200, a stock decode step costs 179\,ms and a check of width 1--16 costs 179--184\,ms, while a 1-loop draft step costs 75\,ms. Checking a block therefore costs about one stock step, and the saving comes from committing several tokens per 3-loop forward. On the 75 fresh questions, each check committed 3.23 tokens on average, and 37.8\% of checks verified a free copy. In the code, the router is the arm \texttt{specp1:12:3.0:look2x15}.
+
+\section{Experimental protocol}\label{sec:protocol}
+\paragraph{Fresh questions.} Every setting ($K$, $\tau$, the copy rule) was chosen on a 180-item calibration set. An offline simulation on it predicted 47.6\% savings [45.0, 50.4]. We then evaluated on fresh questions from the same build and mix (maths, code reasoning, tool calls, knowledge, instruction following, procedural tasks) that were never used to choose anything. We ran 42 on an HF Jobs H200 and 33 more on a Modal H200. The second batch had a pre-registered 45-minute budget per shard, which skips items by run time only, never by outcome. Separately, 30 everyday-conversation prompts from OpenAssistant oasst2 (Apache-2.0; 15 single-turn and 15 three-turn) ran on a Nebius H200.
+
+\paragraph{Pre-registration.} Each run's settings, endpoints and decision rules were committed before its first record. No change was made after the first record except crash fixes that left decoding unchanged, and those were disclosed.
+
+\paragraph{Timing.} Stock and router answer each question in one process on one GPU under the same outer timer. One CUDA sync and the clock start before the prefill; one sync and the clock stop after the last token's stop check. Arm order rotates, and a pair is never split across hardware. Decoding is greedy at batch 1, with effort high and up to 3,072 new tokens.
+
+\paragraph{Statistics.} Time saved $=1-\sum_i t^{\text{router}}_i/\sum_i t^{\text{stock}}_i$. Accuracy is the paired difference. Both get 95\% percentile intervals from a paired bootstrap stratified by question family (10,000 resamples, seed 20261205), and an exact McNemar test covers the discordant pairs.
+
+\section{Results}\label{sec:results}
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lccc@{}}
+\toprule
+ & Fresh questions & Everyday chat & Sealed test \\
+\midrule
+Items & 75 & 30 & 300 \\
+Stock, s/answer & 126 & 172 & TODO \\
+Router, s/answer & \textbf{65} & \textbf{112} & TODO \\
+Time saved & \textbf{48.2\%} & \textbf{35.0\%} & TODO \\
+\quad 95\% CI & [43.5, 52.4] & [24.6, 43.7] & \\
+Speed-up & 1.93$\times$ & 1.54$\times$ & TODO \\
+Accuracy, stock & 84.0\% & 90.0\%$^\dagger$ & TODO \\
+Accuracy, router & 85.3\% & 90.0\%$^\dagger$ & TODO \\
+$\Delta$ (pp), 95\% CI & +1.3 [$-2.7$, +5.3] & +0.0 [$-10$, +10] & TODO \\
+\bottomrule
+\end{tabular}}
+\caption{Stock 3-loop Mini vs the router, same items and same GPU. $^\dagger$Chat has no correctness key; this is structural validity only (well-formed, not truncated).}
+\label{tab:main}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figs/fig_scatter.pdf}
+\caption{Each dot is one fresh question, answered by stock (x) and by the router (y) on the same GPU. All 75 are faster; the slowest took 0.99 of stock's time.}
+\label{fig:scatter}
+\end{figure}
+
+Table~\ref{tab:main} and Fig.~\ref{fig:scatter} give the result. On fresh questions the router answers in 65\,s where stock needs 126\,s. It takes 0.518 of stock's wall time, a 1.93$\times$ speed-up, and its seconds-per-token ratio is 0.568, so the gain is not an artifact of shorter answers. The two batches, on different hosts, agree: 49.5\% [42.8, 55.3] and 46.2\% [39.9, 51.4] less time.
+
+Accuracy is unchanged within the interval: 85.3\% against 84.0\%, with 2 items only the router got right and 1 only stock got right. Since the router keeps only the 3-loop model's own greedy tokens, we read these flips as bf16 near-ties, not as an effect.
+
+Where does the speed come from? Of the tokens the router commits, 27\% are copies accepted at no draft cost, 42\% are 1-loop drafts the 3-loop model accepted, and 31\% are the 3-loop model's own token at the end of each check.
+
+On everyday chat the draft is accepted less often: each check commits 2.69 tokens against 3.23 on the questions. Copies still make up 30.7\% of checks, and the router needs 35.0\% less time overall (1.54$\times$). The gain is not uniform: 7 of the 30 chat answers were slower than stock, at worst 1.25$\times$ stock's time.
+
+\paragraph{Sealed test.} \todo{The 300-item sealed test (stock + router, 6 shards $\times$ 50 on H200 MIG slices, pre-registered) has not run. Its primary endpoints are time saved with a stratified CI, and accuracy ``held'' iff the one-sided 95\% lower bound is above $-1.5$\,pp. Insert the measured values here and in Table~\ref{tab:main}.}
+
+\section{Losslessness analysis}\label{sec:lossless}
+Every emitted token is the verifier's argmax. Still, a block forward and a token-by-token forward round differently in bf16, so the two can split at near-ties. For every non-identical answer, an untimed replay finds the first differing token and records both paths' logits:
+\begin{itemize}
+  \item \texttt{near\_tie}: both top-2 margins are within 4 bf16 ulps;
+  \item \texttt{ambiguous\_tie}: the two leading logits are exactly equal;
+  \item \texttt{state\_mismatch}: a decisive margin on one side, i.e.\ a possible defect.
+\end{itemize}
+
+On the fresh questions, 17 answers are token-identical to stock, and the other first divergences are 41 \texttt{near\_tie}, 13 \texttt{ambiguous\_tie} and 4 \texttt{state\_mismatch}. On chat, none is identical: 16, 13 and 1.
+
+Every \texttt{state\_mismatch} went through a pre-registered \emph{partition check}. Over the same committed prefix, the verifier's decision is recomputed from caches built in 39 other valid ways: 3 fixed constructions, 24 random rollback-free chunkings (widths 1--16), and 12 chunkings with rollbacks. The measure is $m=\text{logit}(\text{router token})-\text{logit}(\text{stock token})$. A flag is \texttt{numeric} if the router's $m$ lies within the rollback-free range. All 5 flags were \texttt{numeric}. The first two were re-checked on a fresh H200 that reproduced the divergences exactly.
+
+We therefore call the router lossless in a precise sense: stock's greedy decisions, up to bf16 numerics, with every flagged decision explained by numerics. It does not produce bit-identical text.
+
+\section{Negative results}\label{sec:negative}
+\paragraph{Spending the saved time.} We pre-registered a claim that the router with a 4,608-token cap would gain accuracy within stock's time. It required two conditions: an upper CI bound on the time ratio $\le 1$, and a lower CI bound on $\Delta$acc $>0$. Time held (43.8\% saved [36.4, 51.6]), but accuracy did not move: +0.0\,pp [$-4.8$, +4.8]. All 4 truncated answers truncated again at 4,608 tokens. The claim is \emph{not shown}.
+
+\paragraph{A better draft (v4).} One extra epoch of pure-KL distillation (115 updates) was gated offline. Agreement went from 89.31\% to 89.38\% against a 91.0\% bar, and the simulated time ratio to the current router was 0.9965--1.0055 against a $\le 0.95$ bar. As pre-registered, it stopped with no live run.
+
+\paragraph{Chat.} We expected in advance that everyday chat would gain less. It still gained 35\% overall, although 7 of 30 chat answers were slower than stock.
+
+\section{Limitations}
+\begin{itemize}
+  \item \textbf{Scale.} 75 fresh questions plus 30 chat prompts; the sealed 300-item test is pending.
+  \item \textbf{Runtime.} The speed-up was measured in an eager Hugging Face harness at batch 1, not an optimised serving stack. Gains shrink when the GPU is already saturated by batching.
+  \item \textbf{Hosts.} The 75 questions ran on two H200 hosts. Each pair is same-GPU, but absolute numbers depend on hardware.
+  \item \textbf{Bit-exactness.} Outputs match stock up to bf16 numerics, not bit for bit.
+  \item \textbf{Chat metric.} Chat carries no correctness metric, only structural validity.
+\end{itemize}
+
+\section{Related work}\label{sec:related}
+Speculative decoding has a cheap drafter propose tokens and the target model verify them without changing its output~\cite{leviathan2023,chen2023}. Self-speculative variants draft with part of the same network, by early exit~\cite{layerskip} or layer skipping~\cite{draftverify}.
+
+For looped and recurrent-depth models, Geiping et al.~\cite{geiping2025} proposed drafting with fewer recurrences without measuring it. Several 2026 works measure it:
+\begin{itemize}
+  \item LoopSpec~\cite{loopspec}: training-free early-loop drafts with pipelining, up to 6.83$\times$;
+  \item WaveFront~\cite{wavefront}: diagonal depth batching, 2.42--4.81$\times$ on Ouro and Huginn;
+  \item LoopAhead~\cite{loopahead}: a small trained drafter on early-loop states, up to 7.82$\times$, the closest to our LoRA-tuned 1-loop draft;
+  \item CopyLoop~\cite{copyloop}: copies context spans and uses a shallow pass only to screen them, 2.98--10.70$\times$ on base models.
+\end{itemize}
+Copy drafting is prompt lookup decoding~\cite{pld,ref2023}.
+
+For Inkling-2-Mini itself, the alternative is a separate drafter: DFlash2~\cite{dflash2} is a 0.5B draft model whose card reports a vendor best case of 2.77$\times$ (MBPP, concurrency 1, one H200, SGLang).
+
+We claim no novelty for 1-loop self-drafting or for copy drafting. What we add is their combination with a LoRA-tuned draft on a production looped model, with no extra model to serve, backed by pre-registered, same-GPU paired, lossless evidence on fresh questions and chat, plus negative results. The speed-ups above come from other models, runtimes or vendor settings and are not head-to-head comparisons with our eager batch-1 measurement.
+
+\section{Conclusion}
+A looped model contains its own draft model: run fewer loops. With a small distilled LoRA for the 1-loop pass, free copies from the context and 3-loop verification, Inkling-2-Mini answers fresh reasoning questions 1.93$\times$ faster and everyday chat 1.54$\times$ faster, while every kept token is still the full model's greedy choice. The pre-registered sealed test will show whether this holds on 300 untouched items.
+
+\paragraph{Compute.} HF Jobs about \$43 (gate \$0.50, pilot \$15.6, batch 1 \$27); Modal about 3.7 GPU-hours; Nebius about \$7; a university Slurm cluster (H200 MIG) for adapter training and the queued sealed test.
+
+\small
+\begin{thebibliography}{99}
+\bibitem{leviathan2023} Y.~Leviathan, M.~Kalman, Y.~Matias. Fast inference from transformers via speculative decoding. ICML 2023. arXiv:2211.17192.
+\bibitem{chen2023} C.~Chen et al. Accelerating large language model decoding with speculative sampling. arXiv:2302.01318, 2023.
+\bibitem{layerskip} M.~Elhoushi et al. LayerSkip: Enabling early exit inference and self-speculative decoding. ACL 2024. arXiv:2404.16710.
+\bibitem{draftverify} J.~Zhang et al. Draft \& Verify: Lossless large language model acceleration via self-speculative decoding. ACL 2024. arXiv:2309.08168.
+\bibitem{geiping2025} J.~Geiping et al. Scaling up test-time compute with latent reasoning: A recurrent depth approach. NeurIPS 2025. arXiv:2502.05171.
+\bibitem{loopspec} Cho et al. LoopSpec: Pipelined self-speculative decoding for looped transformers. arXiv:2609.17184, 2026.
+\bibitem{wavefront} Ha and Kim. WaveFront decoding: Parallelized self-speculative decoding for looped language models. arXiv:2609.23033, 2026.
+\bibitem{loopahead} Liu et al. LoopAhead: Speculating ahead for faster decoding in looped language models. arXiv:2610.21594, 2026.
+\bibitem{copyloop} Du and Chung. CopyLoop: Fast looped transformer decoding via context copying and shallow screening. arXiv:2610.38822, 2026.
+\bibitem{pld} A.~Saxena. Prompt lookup decoding. GitHub, 2023. \url{https://github.com/apoorvumang/prompt-lookup-decoding}.
+\bibitem{ref2023} N.~Yang et al. Inference with reference: Lossless acceleration of large language models. arXiv:2304.04487, 2023.
+\bibitem{dflash2} Inco AI. Inkling-2-Mini-DFlash2 (model card). \url{https://huggingface.co/incoai/Inkling-2-Mini-DFlash2}.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,1071 @@
+{
+ "about": "Every number used in release_v3 (README, paper, site, cards, posts), with its source. Paths are relative to research/elastic_loop/. kind json: value read by key (dotted path; list index as a number) and rounded as shown; kind quote: the verbatim text in a Markdown source. Built and checked by tools/build_numbers.py. 'router' = arm specp1:12:3:look2x15 (1-loop p1 draft + copy-ahead, 3-loop verify); 'stock' = serial 3-loop Mini.",
+ "pending": {
+  "test300": "TODO: the sealed test_300 run (stock + v3, PREREG_router_test300.md addendum 2) has not run; no number from it is used anywhere."
+ },
+ "unsourced": {
+  "cost.modal_usd": "The Modal dollar total (about $20, per the brief) is not recorded in any repo file; the run log records GPU time only (32 GPU-min + 3.2 GPU-h). Shown as GPU time, the dollar figure marked TODO."
+ },
+ "numbers": [
+  {
+   "id": "pooled75.n",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "n",
+   "value": 75
+  },
+  {
+   "id": "pooled75.stock_accuracy_pct",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "serial_accuracy",
+   "value": 84.0
+  },
+  {
+   "id": "pooled75.stock_truncated",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "serial_truncated",
+   "value": 7
+  },
+  {
+   "id": "pooled75.router.time_saved_pct",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_saved",
+   "value": 48.2,
+   "note": "75 fresh cal-B: 1 - sum(arm s)/sum(stock s)"
+  },
+  {
+   "id": "pooled75.router.time_saved_ci95_lo_pct",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_ratio_ci95",
+   "value": 43.5,
+   "note": "1 - upper CI of the time ratio"
+  },
+  {
+   "id": "pooled75.router.time_saved_ci95_hi_pct",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_ratio_ci95",
+   "value": 52.4,
+   "note": "1 - lower CI of the time ratio"
+  },
+  {
+   "id": "pooled75.router.time_ratio",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_ratio",
+   "value": 0.518
+  },
+  {
+   "id": "pooled75.router.accuracy_pct",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.accuracy",
+   "value": 85.3
+  },
+  {
+   "id": "pooled75.router.acc_diff_pp",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.acc_diff_pp",
+   "value": 1.3,
+   "note": "arm - stock, paired"
+  },
+  {
+   "id": "pooled75.router.acc_diff_ci95_lo_pp",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.acc_diff_ci95_pp.0",
+   "value": -2.7
+  },
+  {
+   "id": "pooled75.router.acc_diff_ci95_hi_pp",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.acc_diff_ci95_pp.1",
+   "value": 5.3
+  },
+  {
+   "id": "pooled75.router.only_arm_correct",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.only_this_correct",
+   "value": 2,
+   "note": "rescues"
+  },
+  {
+   "id": "pooled75.router.only_stock_correct",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.only_other_correct",
+   "value": 1,
+   "note": "regressions"
+  },
+  {
+   "id": "pooled75.router.sec_per_token_ratio",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.sec_per_token_ratio",
+   "value": 0.568
+  },
+  {
+   "id": "pooled75.router.truncated",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.truncated",
+   "value": 5
+  },
+  {
+   "id": "calB42.n",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "n",
+   "value": 42
+  },
+  {
+   "id": "calB42.stock_accuracy_pct",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "serial_accuracy",
+   "value": 81.0
+  },
+  {
+   "id": "calB42.stock_truncated",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "serial_truncated",
+   "value": 5
+  },
+  {
+   "id": "calB42.router.time_saved_pct",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_saved",
+   "value": 49.5,
+   "note": "42 fresh cal-B, HF H200: 1 - sum(arm s)/sum(stock s)"
+  },
+  {
+   "id": "calB42.router.time_saved_ci95_lo_pct",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_ratio_ci95",
+   "value": 42.8,
+   "note": "1 - upper CI of the time ratio"
+  },
+  {
+   "id": "calB42.router.time_saved_ci95_hi_pct",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_ratio_ci95",
+   "value": 55.3,
+   "note": "1 - lower CI of the time ratio"
+  },
+  {
+   "id": "calB42.router.time_ratio",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_ratio",
+   "value": 0.505
+  },
+  {
+   "id": "calB42.router.accuracy_pct",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.accuracy",
+   "value": 81.0
+  },
+  {
+   "id": "calB42.router.acc_diff_pp",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.acc_diff_pp",
+   "value": 0.0,
+   "note": "arm - stock, paired"
+  },
+  {
+   "id": "calB42.router.acc_diff_ci95_lo_pp",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.acc_diff_ci95_pp.0",
+   "value": -4.8
+  },
+  {
+   "id": "calB42.router.acc_diff_ci95_hi_pp",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.acc_diff_ci95_pp.1",
+   "value": 4.8
+  },
+  {
+   "id": "calB42.router.only_arm_correct",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.only_this_correct",
+   "value": 1,
+   "note": "rescues"
+  },
+  {
+   "id": "calB42.router.only_stock_correct",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.only_other_correct",
+   "value": 1,
+   "note": "regressions"
+  },
+  {
+   "id": "calB42.router.sec_per_token_ratio",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.sec_per_token_ratio",
+   "value": 0.555
+  },
+  {
+   "id": "calB42.router.truncated",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.truncated",
+   "value": 4
+  },
+  {
+   "id": "calBext33.n",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "n",
+   "value": 33
+  },
+  {
+   "id": "calBext33.stock_accuracy_pct",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "serial_accuracy",
+   "value": 87.9
+  },
+  {
+   "id": "calBext33.stock_truncated",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "serial_truncated",
+   "value": 2
+  },
+  {
+   "id": "calBext33.router.time_saved_pct",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_saved",
+   "value": 46.2,
+   "note": "33 fresh cal-B, Modal H200: 1 - sum(arm s)/sum(stock s)"
+  },
+  {
+   "id": "calBext33.router.time_saved_ci95_lo_pct",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_ratio_ci95",
+   "value": 39.9,
+   "note": "1 - upper CI of the time ratio"
+  },
+  {
+   "id": "calBext33.router.time_saved_ci95_hi_pct",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_ratio_ci95",
+   "value": 51.4,
+   "note": "1 - lower CI of the time ratio"
+  },
+  {
+   "id": "calBext33.router.time_ratio",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_ratio",
+   "value": 0.538
+  },
+  {
+   "id": "calBext33.router.accuracy_pct",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.accuracy",
+   "value": 90.9
+  },
+  {
+   "id": "calBext33.router.acc_diff_pp",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.acc_diff_pp",
+   "value": 3.0,
+   "note": "arm - stock, paired"
+  },
+  {
+   "id": "calBext33.router.acc_diff_ci95_lo_pp",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.acc_diff_ci95_pp.0",
+   "value": 0.0
+  },
+  {
+   "id": "calBext33.router.acc_diff_ci95_hi_pp",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.acc_diff_ci95_pp.1",
+   "value": 9.1
+  },
+  {
+   "id": "calBext33.router.only_arm_correct",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.only_this_correct",
+   "value": 1,
+   "note": "rescues"
+  },
+  {
+   "id": "calBext33.router.only_stock_correct",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.only_other_correct",
+   "value": 0,
+   "note": "regressions"
+  },
+  {
+   "id": "calBext33.router.sec_per_token_ratio",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.sec_per_token_ratio",
+   "value": 0.588
+  },
+  {
+   "id": "calBext33.router.truncated",
+   "file": "router_v2/calB_ext/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.truncated",
+   "value": 1
+  },
+  {
+   "id": "chat30.n",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "n",
+   "value": 30
+  },
+  {
+   "id": "chat30.stock_accuracy_pct",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "serial_accuracy",
+   "value": 90.0
+  },
+  {
+   "id": "chat30.stock_truncated",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "serial_truncated",
+   "value": 1
+  },
+  {
+   "id": "chat30.router.time_saved_pct",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_saved",
+   "value": 35.0,
+   "note": "30 oasst2 chat, Nebius H200: 1 - sum(arm s)/sum(stock s)"
+  },
+  {
+   "id": "chat30.router.time_saved_ci95_lo_pct",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_ratio_ci95",
+   "value": 24.6,
+   "note": "1 - upper CI of the time ratio"
+  },
+  {
+   "id": "chat30.router.time_saved_ci95_hi_pct",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_ratio_ci95",
+   "value": 43.7,
+   "note": "1 - lower CI of the time ratio"
+  },
+  {
+   "id": "chat30.router.time_ratio",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.time_ratio",
+   "value": 0.65
+  },
+  {
+   "id": "chat30.router.accuracy_pct",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.accuracy",
+   "value": 90.0
+  },
+  {
+   "id": "chat30.router.acc_diff_pp",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.acc_diff_pp",
+   "value": 0.0,
+   "note": "arm - stock, paired"
+  },
+  {
+   "id": "chat30.router.acc_diff_ci95_lo_pp",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.acc_diff_ci95_pp.0",
+   "value": -10.0
+  },
+  {
+   "id": "chat30.router.acc_diff_ci95_hi_pp",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.acc_diff_ci95_pp.1",
+   "value": 10.0
+  },
+  {
+   "id": "chat30.router.only_arm_correct",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.only_this_correct",
+   "value": 1,
+   "note": "rescues"
+  },
+  {
+   "id": "chat30.router.only_stock_correct",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.only_other_correct",
+   "value": 1,
+   "note": "regressions"
+  },
+  {
+   "id": "chat30.router.sec_per_token_ratio",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.sec_per_token_ratio",
+   "value": 0.639
+  },
+  {
+   "id": "chat30.router.truncated",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.truncated",
+   "value": 2
+  },
+  {
+   "id": "calB42.router_at4608.time_saved_pct",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.time_saved",
+   "value": 43.8,
+   "note": "equal-time arm, cap 4,608: 1 - sum(arm s)/sum(stock s)"
+  },
+  {
+   "id": "calB42.router_at4608.time_saved_ci95_lo_pct",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.time_ratio_ci95",
+   "value": 36.4,
+   "note": "1 - upper CI of the time ratio"
+  },
+  {
+   "id": "calB42.router_at4608.time_saved_ci95_hi_pct",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.time_ratio_ci95",
+   "value": 51.6,
+   "note": "1 - lower CI of the time ratio"
+  },
+  {
+   "id": "calB42.router_at4608.time_ratio",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.time_ratio",
+   "value": 0.562
+  },
+  {
+   "id": "calB42.router_at4608.accuracy_pct",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.accuracy",
+   "value": 81.0
+  },
+  {
+   "id": "calB42.router_at4608.acc_diff_pp",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.acc_diff_pp",
+   "value": 0.0,
+   "note": "arm - stock, paired"
+  },
+  {
+   "id": "calB42.router_at4608.acc_diff_ci95_lo_pp",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.acc_diff_ci95_pp.0",
+   "value": -4.8
+  },
+  {
+   "id": "calB42.router_at4608.acc_diff_ci95_hi_pp",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.acc_diff_ci95_pp.1",
+   "value": 4.8
+  },
+  {
+   "id": "calB42.router_at4608.only_arm_correct",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.only_this_correct",
+   "value": 1,
+   "note": "rescues"
+  },
+  {
+   "id": "calB42.router_at4608.only_stock_correct",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.only_other_correct",
+   "value": 1,
+   "note": "regressions"
+  },
+  {
+   "id": "calB42.router_at4608.sec_per_token_ratio",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.sec_per_token_ratio",
+   "value": 0.518
+  },
+  {
+   "id": "calB42.router_at4608.truncated",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.truncated",
+   "value": 4
+  },
+  {
+   "id": "calB42.router_at4608.equal_time_claim_holds",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.equal_time_claim.holds",
+   "value": false
+  },
+  {
+   "id": "calB42.router_at4608.wall_upper_le_1",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.equal_time_claim.wall_upper_le_1",
+   "value": true
+  },
+  {
+   "id": "calB42.router_at4608.acc_lower_gt_0",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15@4608.equal_time_claim.acc_lower_gt_0",
+   "value": false
+  },
+  {
+   "id": "pooled75.router.verdicts.near_tie",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.verdicts.near_tie",
+   "value": 41,
+   "note": "missing key = 0"
+  },
+  {
+   "id": "pooled75.router.verdicts.ambiguous_tie",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.verdicts.ambiguous_tie",
+   "value": 13,
+   "note": "missing key = 0"
+  },
+  {
+   "id": "pooled75.router.verdicts.identical",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.verdicts.identical",
+   "value": 17,
+   "note": "missing key = 0"
+  },
+  {
+   "id": "pooled75.router.verdicts.state_mismatch",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.verdicts.state_mismatch",
+   "value": 4,
+   "note": "missing key = 0"
+  },
+  {
+   "id": "chat30.router.verdicts.near_tie",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.verdicts.near_tie",
+   "value": 16,
+   "note": "missing key = 0"
+  },
+  {
+   "id": "chat30.router.verdicts.ambiguous_tie",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.verdicts.ambiguous_tie",
+   "value": 13,
+   "note": "missing key = 0"
+  },
+  {
+   "id": "chat30.router.verdicts.identical",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.verdicts.identical",
+   "value": 0,
+   "note": "missing key = 0"
+  },
+  {
+   "id": "chat30.router.verdicts.state_mismatch",
+   "file": "router_v2/chat_check/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.verdicts.state_mismatch",
+   "value": 1,
+   "note": "missing key = 0"
+  },
+  {
+   "id": "calB42.router.verdicts.near_tie",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.verdicts.near_tie",
+   "value": 26,
+   "note": "missing key = 0"
+  },
+  {
+   "id": "calB42.router.verdicts.ambiguous_tie",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.verdicts.ambiguous_tie",
+   "value": 8,
+   "note": "missing key = 0"
+  },
+  {
+   "id": "calB42.router.verdicts.identical",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.verdicts.identical",
+   "value": 6,
+   "note": "missing key = 0"
+  },
+  {
+   "id": "calB42.router.verdicts.state_mismatch",
+   "file": "router_v2/calB_v3/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.verdicts.state_mismatch",
+   "value": 2,
+   "note": "missing key = 0"
+  },
+  {
+   "id": "bootstrap.resamples",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "bootstrap.resamples",
+   "value": 10000
+  },
+  {
+   "id": "bootstrap.seed",
+   "file": "router_v2/calB_ext/pooled75/analysis.json",
+   "key": "bootstrap.seed",
+   "value": 20261205
+  },
+  {
+   "id": "pooled75.router.copied_share_pct",
+   "file": "release_v3/tools/derived.json",
+   "key": "pooled75.token_sources.copied_share",
+   "value": 27,
+   "note": "accepted copy tokens / committed"
+  },
+  {
+   "id": "pooled75.router.drafted_share_pct",
+   "file": "release_v3/tools/derived.json",
+   "key": "pooled75.token_sources.drafted_share",
+   "value": 42,
+   "note": "accepted 1-loop draft tokens"
+  },
+  {
+   "id": "pooled75.router.own_share_pct",
+   "file": "release_v3/tools/derived.json",
+   "key": "pooled75.token_sources.own_share",
+   "value": 31,
+   "note": "the 3-loop token each round adds"
+  },
+  {
+   "id": "pooled75.router.slower_items",
+   "file": "release_v3/tools/derived.json",
+   "key": "pooled75.token_sources.slower_items",
+   "value": 0,
+   "note": "items where router s > stock s"
+  },
+  {
+   "id": "pooled75.router.max_item_ratio",
+   "file": "release_v3/tools/derived.json",
+   "key": "pooled75.token_sources.max_item_ratio",
+   "value": 0.99
+  },
+  {
+   "id": "pooled75.stock_mean_s",
+   "file": "release_v3/tools/derived.json",
+   "key": "pooled75.all.stock_mean_s",
+   "value": 126,
+   "note": "mean wall s per answer"
+  },
+  {
+   "id": "pooled75.router_mean_s",
+   "file": "release_v3/tools/derived.json",
+   "key": "pooled75.all.router_mean_s",
+   "value": 65
+  },
+  {
+   "id": "chat30.router.copied_share_pct",
+   "file": "release_v3/tools/derived.json",
+   "key": "chat30.token_sources.copied_share",
+   "value": 23,
+   "note": "accepted copy tokens / committed"
+  },
+  {
+   "id": "chat30.router.drafted_share_pct",
+   "file": "release_v3/tools/derived.json",
+   "key": "chat30.token_sources.drafted_share",
+   "value": 39,
+   "note": "accepted 1-loop draft tokens"
+  },
+  {
+   "id": "chat30.router.own_share_pct",
+   "file": "release_v3/tools/derived.json",
+   "key": "chat30.token_sources.own_share",
+   "value": 37,
+   "note": "the 3-loop token each round adds"
+  },
+  {
+   "id": "chat30.router.slower_items",
+   "file": "release_v3/tools/derived.json",
+   "key": "chat30.token_sources.slower_items",
+   "value": 7,
+   "note": "items where router s > stock s"
+  },
+  {
+   "id": "chat30.router.max_item_ratio",
+   "file": "release_v3/tools/derived.json",
+   "key": "chat30.token_sources.max_item_ratio",
+   "value": 1.25
+  },
+  {
+   "id": "chat30.stock_mean_s",
+   "file": "release_v3/tools/derived.json",
+   "key": "chat30.all.stock_mean_s",
+   "value": 172,
+   "note": "mean wall s per answer"
+  },
+  {
+   "id": "chat30.router_mean_s",
+   "file": "release_v3/tools/derived.json",
+   "key": "chat30.all.router_mean_s",
+   "value": 112
+  },
+  {
+   "id": "pooled75.router.tokens_per_round",
+   "file": "release_v3/tools/derived.json",
+   "key": "pooled75.counters.tokens_per_round",
+   "value": 3.23,
+   "note": "sum tokens / sum rounds"
+  },
+  {
+   "id": "pooled75.router.identical_items",
+   "file": "release_v3/tools/derived.json",
+   "key": "pooled75.counters.identical_items",
+   "value": 17,
+   "note": "token-identical to stock"
+  },
+  {
+   "id": "pooled75.router.lookup_round_share_pct",
+   "file": "release_v3/tools/derived.json",
+   "key": "pooled75.counters.lookup_round_share",
+   "value": 37.8,
+   "note": "share of rounds proposed by prompt lookup (copy-ahead)"
+  },
+  {
+   "id": "chat30.router.tokens_per_round",
+   "file": "release_v3/tools/derived.json",
+   "key": "chat30.counters.tokens_per_round",
+   "value": 2.69,
+   "note": "sum tokens / sum rounds"
+  },
+  {
+   "id": "chat30.router.identical_items",
+   "file": "release_v3/tools/derived.json",
+   "key": "chat30.counters.identical_items",
+   "value": 0,
+   "note": "token-identical to stock"
+  },
+  {
+   "id": "chat30.router.lookup_round_share_pct",
+   "file": "release_v3/tools/derived.json",
+   "key": "chat30.counters.lookup_round_share",
+   "value": 30.7,
+   "note": "share of rounds proposed by prompt lookup (copy-ahead)"
+  },
+  {
+   "id": "calB42.router.tokens_per_round",
+   "file": "release_v3/tools/derived.json",
+   "key": "calB42.counters.tokens_per_round",
+   "value": 3.24,
+   "note": "sum tokens / sum rounds"
+  },
+  {
+   "id": "calB42.router.identical_items",
+   "file": "release_v3/tools/derived.json",
+   "key": "calB42.counters.identical_items",
+   "value": 6,
+   "note": "token-identical to stock"
+  },
+  {
+   "id": "calB42.router.lookup_round_share_pct",
+   "file": "release_v3/tools/derived.json",
+   "key": "calB42.counters.lookup_round_share",
+   "value": 37.8,
+   "note": "share of rounds proposed by prompt lookup (copy-ahead)"
+  },
+  {
+   "id": "speedup.pooled75_x",
+   "file": "release_v3/tools/derived.json",
+   "key": "speedup_x.pooled75",
+   "value": 1.93,
+   "note": "1 / time ratio"
+  },
+  {
+   "id": "speedup.chat30_x",
+   "file": "release_v3/tools/derived.json",
+   "key": "speedup_x.chat30",
+   "value": 1.54,
+   "note": "1 / time ratio"
+  },
+  {
+   "id": "verdict.near_tie_ulps",
+   "file": "router_v2/PREREG_v3_calB.md",
+   "quote": "against the 4-ulp limit",
+   "value": "4 ulp"
+  },
+  {
+   "id": "decode.max_new_tokens",
+   "file": "router_v2/PREREG_router_test300.md",
+   "quote": "max_new_tokens 3072",
+   "value": "3,072"
+  },
+  {
+   "id": "calB42.router.at4608_truncation",
+   "file": "stage4_run_log.md",
+   "quote": "all 4 truncated items truncate again at 4,608 tokens",
+   "value": "4 of 4 re-truncate"
+  },
+  {
+   "id": "gate.p1_agreement",
+   "file": "router_v2/gate_result/spec_sim.md",
+   "quote": "Teacher-forced agreement with stock's token: stock3 98.9%, p1 89.3%",
+   "value": "p1 89.3%"
+  },
+  {
+   "id": "gate.stock_tokens",
+   "file": "router_v2/gate_result/spec_sim.md",
+   "quote": "180 cal items, 132402 stock tokens",
+   "value": "132,402 tokens"
+  },
+  {
+   "id": "gate.router_predicted_savings",
+   "file": "router_v2/gate_result/pld_sim.md",
+   "quote": "| **PLD n ≥ 2, L 15** | **47.6% [45.0, 50.4]** |",
+   "value": "47.6% [45.0, 50.4]"
+  },
+  {
+   "id": "gate.timings_ms",
+   "file": "stage4_run_log.md",
+   "quote": "decode stock 179 / p2 127 / p1 75 ms; a stock verify of width 1–16 costs 179–184 ms",
+   "value": "stock 179 ms/token, p1 75 ms; verify width 1-16: 179-184 ms"
+  },
+  {
+   "id": "v4.agreement",
+   "file": "router_v2/PREREG_v4.md",
+   "quote": "p1 89.31% → p1acc **89.38%** (bar ≥ 91.0%)",
+   "value": "89.31% -> 89.38% (bar 91.0%)"
+  },
+  {
+   "id": "v4.sim_ratio",
+   "file": "router_v2/PREREG_v4.md",
+   "quote": "0.9965 [0.994, 0.999] (latest-stop bound) and **1.0055 [1.004, 1.007]**",
+   "value": "0.9965 / 1.0055 (bar <= 0.95)"
+  },
+  {
+   "id": "v4.updates",
+   "file": "router_v2/PREREG_v4.md",
+   "quote": "115 updates in 597 s",
+   "value": "115 updates"
+  },
+  {
+   "id": "chat.expectation",
+   "file": "router_v2/PREREG_v4.md",
+   "quote": "**Expectation, stated in advance:**",
+   "value": "expected chat to gain less",
+   "note": "pre-registered before any chat record: the copy-ahead path was expected to help less on chat"
+  },
+  {
+   "id": "partition.constructions",
+   "file": "router_v2/PREREG_v3_calB.md",
+   "quote": "24 random rollback-free chunkings, with widths uniform in 1..16",
+   "value": "3 fixed + 24 random + 12 rollback"
+  },
+  {
+   "id": "partition.calB42_numeric",
+   "file": "stage4_run_log.md",
+   "quote": "both `numeric`, so v3 counts as lossless under the pre-registered rule",
+   "value": "2/2 numeric"
+  },
+  {
+   "id": "partition.ext_numeric",
+   "file": "stage4_run_log.md",
+   "quote": "All 4 v3 flags are numeric.",
+   "value": "4/4 numeric"
+  },
+  {
+   "id": "partition.chat_numeric",
+   "file": "router_v2/PREREG_v4.md",
+   "quote": "1 state_mismatch flag per arm; the partition check gives `numeric` for both.",
+   "value": "chat: 1 flag, numeric"
+  },
+  {
+   "id": "test300.prereg_hold_rule",
+   "file": "router_v2/PREREG_router_test300.md",
+   "quote": "one-sided 95% lower bound is above −1.5 pp",
+   "value": "-1.5 pp"
+  },
+  {
+   "id": "test300.status",
+   "file": "router_v2/PREREG_router_test300.md",
+   "quote": "The run is now stock (`mini:3`) + **router v3** (`specp1:12:3.0:look2x15`) only.",
+   "value": "PENDING"
+  },
+  {
+   "id": "cost.hf_gate",
+   "file": "stage4_run_log.md",
+   "quote": "347 s wall, about $0.50",
+   "value": "$0.50"
+  },
+  {
+   "id": "cost.hf_pilot",
+   "file": "stage4_run_log.md",
+   "quote": "**Cost.** About $15.6; HF balance $28.67.",
+   "value": "$15.6"
+  },
+  {
+   "id": "cost.hf_calB",
+   "file": "stage4_run_log.md",
+   "quote": "Shard wall times 1h31m, 1h42m and 2h08m: about $27.",
+   "value": "$27"
+  },
+  {
+   "id": "cost.modal_statecheck_gpu",
+   "file": "stage4_run_log.md",
+   "quote": "**Cost.** About 32 GPU-minutes.",
+   "value": "32 GPU-min"
+  },
+  {
+   "id": "cost.modal_ext_gpu",
+   "file": "stage4_run_log.md",
+   "quote": "**Cost.** About 3.2 GPU-hours.",
+   "value": "3.2 GPU-h"
+  },
+  {
+   "id": "cost.nebius_total",
+   "file": "stage4_run_log.md",
+   "quote": "Nebius total so far about $7 of $30.",
+   "value": "$7"
+  },
+  {
+   "id": "cost.nebius_v4",
+   "file": "stage4_run_log.md",
+   "quote": "about 30 min, about $0.75",
+   "value": "$0.75"
+  },
+  {
+   "id": "cost.nebius_chat",
+   "file": "stage4_run_log.md",
+   "quote": "**Cost.** About $6.2; the VM was deleted.",
+   "value": "$6.2"
+  },
+  {
+   "id": "cost.test300_gpu_h",
+   "file": "stage4_run_log.md",
+   "quote": "About 22 GPU-hours.",
+   "value": "~22 GPU-h (queued)"
+  },
+  {
+   "id": "adapter.rank",
+   "file": "configs/s4_pass1_r64_v2_anneal.yaml",
+   "quote": "lora_r: 64",
+   "value": "r64"
+  },
+  {
+   "id": "adapter.alpha",
+   "file": "configs/s4_pass1_r64_v2_anneal.yaml",
+   "quote": "lora_alpha: 128",
+   "value": "alpha 128"
+  },
+  {
+   "id": "adapter.distill_alpha",
+   "file": "configs/s4_pass1_r64_v2_anneal.yaml",
+   "quote": "distill_alpha: 0.5",
+   "value": "KL/CE mix 0.5"
+  },
+  {
+   "id": "adapter.distill_T",
+   "file": "configs/s4_pass1_r64_v2_anneal.yaml",
+   "quote": "distill_temperature: 1.0",
+   "value": "T 1.0"
+  },
+  {
+   "id": "adapter.parent_selection",
+   "file": "stage4_run_log.md",
+   "quote": "Held-out eval KL by epoch 0.1710 / **0.1617** / 0.1662",
+   "value": "epoch 2 selected"
+  },
+  {
+   "id": "data.fresh_pool",
+   "file": "router_v2/PREREG_v3_calB.md",
+   "quote": "cal-B is the 180 ids of `cal_mixed_360.jsonl`",
+   "value": "180 fresh of 360"
+  },
+  {
+   "id": "data.calB_ids_sha",
+   "file": "router_v2/PREREG_v3_calB.md",
+   "quote": "`calB_ids.txt` (sha256 f6fb4ed5…)",
+   "value": "f6fb4ed5…"
+  },
+  {
+   "id": "data.calB_rest_sha",
+   "file": "router_v2/PREREG_v3_calB.md",
+   "quote": "`calB_rest_ids.txt`, sha256 740e573a…",
+   "value": "740e573a…"
+  },
+  {
+   "id": "data.chat_ids_sha",
+   "file": "router_v2/PREREG_v4.md",
+   "quote": "ids sha256 ea6c17bc…",
+   "value": "ea6c17bc…"
+  },
+  {
+   "id": "data.batch2_budget",
+   "file": "router_v2/PREREG_v3_calB.md",
+   "quote": "Each shard has a 45-minute budget",
+   "value": "45 min"
+  },
+  {
+   "id": "adapter.params",
+   "file": "configs/s4_pass1_r64_v2.yaml",
+   "quote": "30,867,456 parameters",
+   "value": "30,867,456"
+  },
+  {
+   "id": "adapter.modules",
+   "file": "configs/s4_pass1_r64_v2.yaml",
+   "quote": "same 120 modules",
+   "value": "120"
+  },
+  {
+   "id": "adapter.parent_training",
+   "file": "stage4_run_log.md",
+   "quote": "p1r64_v2 (job 3770295) trained 450 steps (3 epochs, 35.5 min trainer time)",
+   "value": "450 steps, 3 epochs"
+  },
+  {
+   "id": "adapter.parent_rows",
+   "file": "stage4_run_log.md",
+   "quote": "p1 subset sha256 38b88332cca09403af6dc93b50d665f37ded193286e4b8ab31d49a24b1282483, 1,237 rows (≤ 1,024 tokens)",
+   "value": "1,237 rows"
+  },
+  {
+   "id": "adapter.anneal_rows",
+   "file": "configs/s4_pass1_r64_v2_anneal.yaml",
+   "quote": "--raw 541 --kept 536",
+   "value": "536 rows <= 512 tokens"
+  },
+  {
+   "id": "adapter.anneal_lr",
+   "file": "configs/s4_pass1_r64_v2_anneal.yaml",
+   "quote": "learning_rate 3e-5",
+   "value": "lr 3e-5, 1 epoch"
+  },
+  {
+   "id": "adapter.sha_prefix",
+   "file": "stage4_run_log.md",
+   "quote": "anneal checkpoint-77 (2539d15f…, config d49d1c1c…)",
+   "value": "2539d15f…"
+  },
+  {
+   "id": "model.loop",
+   "file": "../../agent-docs/models/inkling2.md",
+   "quote": "24 layers and 128 routed experts (top-8). Layers 6–17 are looped: one forward runs them three times",
+   "value": "24 layers, 6-17 x3"
+  },
+  {
+   "id": "rw.loopspec",
+   "file": "release_v3/CITATIONS_VERIFIED.md",
+   "quote": "lossless, up to 6.83×",
+   "value": "up to 6.83x"
+  },
+  {
+   "id": "rw.wavefront",
+   "file": "release_v3/CITATIONS_VERIFIED.md",
+   "quote": "2.42–4.81× on Ouro/Huginn",
+   "value": "2.42-4.81x"
+  },
+  {
+   "id": "rw.loopahead",
+   "file": "release_v3/CITATIONS_VERIFIED.md",
+   "quote": "up to 7.82×, lossless",
+   "value": "up to 7.82x"
+  },
+  {
+   "id": "rw.copyloop",
+   "file": "release_v3/CITATIONS_VERIFIED.md",
+   "quote": "2.98–10.70× on base models",
+   "value": "2.98-10.70x"
+  },
+  {
+   "id": "rw.dflash2",
+   "file": "release_v3/CITATIONS_VERIFIED.md",
+   "quote": "vendor-reported best case 2.77× (MBPP, concurrency 1, one H200, SGLang)",
+   "value": "2.77x vendor best case"
+  },
+  {
+   "id": "rw.dflash2_size",
+   "file": "release_v3/CITATIONS_VERIFIED.md",
+   "quote": "0.5B BF16 drafter, Apache-2.0",
+   "value": "0.5B drafter"
+  },
+  {
+   "id": "data.oasst2",
+   "file": "router_v2/PREREG_v4.md",
+   "quote": "30 prompts from OpenAssistant oasst2 (2023-11-05 ready trees, Apache-2.0",
+   "value": "oasst2, Apache-2.0"
+  },
+  {
+   "id": "data.oasst2_split",
+   "file": "router_v2/PREREG_v4.md",
+   "quote": "15 single-turn root prompts",
+   "value": "15 single + 15 three-turn"
+  }
+ ]
+}
