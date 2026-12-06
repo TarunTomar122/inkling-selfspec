@@ -6,9 +6,9 @@ Inkling-2-Mini is a looped model: it runs 12 of its 24 layers three times for ev
 
 Read the [paper (PDF)](paper/main.pdf) or the [one-page summary](https://taruntomar122.github.io/inkling-selfspec/).
 
-![Every fresh question, stock seconds vs router seconds: all 75 are faster, clustered around 2×](paper/figs/fig_scatter.png)
+![Stock Inkling-2-Mini 126 s per answer vs 65 s with the router: 1.9× faster, 84.0% vs 85.3% correct](paper/figs/fig_bars.png)
 
-*Each dot is one fresh question, answered by stock and by the router on the same GPU. All 75 are faster; the slowest took 0.99× of stock's time.*
+*Mean seconds per answer on 75 fresh questions, stock and router on the same GPU. All 75 got faster; [per-question plot](paper/figs/fig_scatter.png).*
 
 ---
 
