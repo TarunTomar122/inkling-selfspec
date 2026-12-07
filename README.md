@@ -75,7 +75,7 @@ So the router decides, token by token, how much of the model to spend: a free co
 
 ## Reproduce
 
-The code is in the Halo fork, branch `specdec-v3`, commit `06eb2130` (HALO_FORK_URL):
+The code is in `code/` here and in our Halo fork, branch [`inkling-selfspec`](https://github.com/TarunTomar122/halo/tree/inkling-selfspec), with the training pipeline:
 - `scripts/benchmarks/inkling2_specdec.py`: the decoder. The router is the arm `specp1:12:3.0:look2x15`.
 - `research/elastic_loop/router_v2/specdec_smoke.py`: the paired stock-vs-router harness. Its docstring lists the commands.
 
@@ -97,6 +97,7 @@ python3 research/elastic_loop/release_v3/tools/build_numbers.py
 
 - **Draft adapter:** [tarat122/inkling-selfspec-p1-draft](https://huggingface.co/tarat122/inkling-selfspec-p1-draft)
 - **Eval journals and id lists:** [tarat122/inkling-selfspec-evals](https://huggingface.co/datasets/tarat122/inkling-selfspec-evals)
+- **Training traces** (the full training data of the adapter): [tarat122/inkling-selfspec-p1-traces](https://huggingface.co/datasets/tarat122/inkling-selfspec-p1-traces)
 
 ---
 
@@ -151,7 +152,7 @@ What this project adds is a careful measurement of one practical combination on 
 
 ## Team
 
-Team lead: @tarat_211 · GitHub: TarunTomar122
+Team lead: @TarunTomar122 (X: @tarat_211)
 
 Built for the White Circle Halo Competition.
 

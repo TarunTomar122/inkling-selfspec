@@ -94,10 +94,11 @@ footer a, .links a { color: var(--accent); }
   <h1>Inkling-2-Mini answers <em><span id="h-x">1.9</span>× faster</em>.<br>Same answers. No extra model.</h1>
   <p class="lede">A looped model runs 12 of its 24 layers three times for every token. The router lets it skip that work whenever it safely can. It copies spans it has already seen, or drafts with a single loop. Then the full 3-loop model checks every token before it is kept.</p>
   <div class="links">
-    <a href="REPO_URL">Code &amp; README</a>
+    <a href="https://github.com/TarunTomar122/inkling-selfspec">Code &amp; README</a>
     <a href="https://github.com/TarunTomar122/inkling-selfspec/blob/main/paper/main.pdf">Paper (PDF)</a>
     <a href="https://huggingface.co/tarat122/inkling-selfspec-p1-draft">Draft adapter</a>
     <a href="https://huggingface.co/datasets/tarat122/inkling-selfspec-evals">Eval journals</a>
+    <a href="https://huggingface.co/datasets/tarat122/inkling-selfspec-p1-traces">Training traces</a>
   </div>
 
   <div class="seg" role="group" aria-label="Data type">
@@ -150,7 +151,7 @@ footer a, .links a { color: var(--accent); }
     <table style="border-collapse:collapse;width:100%;font-size:14px"><tr><th style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Platform</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">What ran</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Cost</th></tr><tr><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Hugging Face Jobs (H200)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Offline gate; first live pilot; fresh questions, batch 1 (42)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">about $0.50 + $15.6 + $27</td></tr><tr><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Modal (H200)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Re-check of flagged decisions; fresh questions, batch 2 (33)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">about $19 (estimated)</td></tr><tr><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Nebius (spot H200)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Draft retrain + gate (v4, negative result); everyday chat (30)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">about $7</td></tr><tr><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">University Slurm cluster (H200 MIG slices)</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">Draft adapter training; the queued sealed test run</td><td style="text-align:left;padding:4px 8px;border-bottom:1px solid currentColor;opacity:.9">university allocation</td></tr></table>
   </section>
   <footer>
-    <span>Team lead: @tarat_211 · GitHub: TarunTomar122</span>
+    <span>Team lead: @TarunTomar122 (X: @tarat_211)</span>
     <span>Built for the White Circle Halo Competition</span>
     <span>Base model: thinkingmachines/Inkling-2-Mini (Apache-2.0) · Chat prompts: OpenAssistant oasst2 (Apache-2.0)</span>
   </footer>
