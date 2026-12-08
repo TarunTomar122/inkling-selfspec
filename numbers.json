@@ -995,9 +995,9 @@
   },
   {
    "id": "adapter.anneal_rows",
-   "file": "configs/s4_pass1_r64_v2_anneal.yaml",
-   "quote": "--raw 541 --kept 536",
-   "value": "536 rows <= 512 tokens"
+   "file": "stage4_run_log.md",
+   "quote": "concise512 corpus 635 rows, sha f2a987ba…",
+   "value": "635 rows <= 512 tokens"
   },
   {
    "id": "adapter.anneal_lr",

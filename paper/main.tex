@@ -35,7 +35,7 @@ Our goal was a practical one: make Inkling-2-Mini faster in the setting it is ac
 \section{Method}\label{sec:method}
 \paragraph{Model.} \texttt{thinkingmachines/Inkling-2-Mini} (revision \texttt{fcd43a42}, Apache-2.0) has 24 layers and 128 routed experts (top-8). One forward runs layers 6--17 three times.
 
-\paragraph{Draft adapter p1.} The same checkpoint run at one loop, with a LoRA (r64, $\alpha$ 128) on the 120 text-tower attention projections (30.9M parameters). It was distilled from 3-loop Mini on verified reasoning traces: 3 epochs (450 steps) on 1,237 traces of at most 1,024 tokens, then a 1-epoch anneal at learning rate $3\times10^{-5}$ on the 536 traces of at most 512 tokens. Teacher-forced on 132,402 stock tokens of the calibration set, p1's greedy token matches stock's 89.3\% of the time.
+\paragraph{Draft adapter p1.} The same checkpoint run at one loop, with a LoRA (r64, $\alpha$ 128) on the 120 text-tower attention projections (30.9M parameters). It was distilled from 3-loop Mini on verified reasoning traces: 3 epochs (450 steps) on 1,237 traces of at most 1,024 tokens, then a 1-epoch anneal at learning rate $3\times10^{-5}$ on the 635 traces of at most 512 tokens. Teacher-forced on 132,402 stock tokens of the calibration set, p1's greedy token matches stock's 89.3\% of the time.
 
 \paragraph{One round of the router.} Given the committed text (prompt + answer so far):
 \begin{enumerate}

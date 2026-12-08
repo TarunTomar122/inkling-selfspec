@@ -152,7 +152,7 @@ def entries():
           Q("adapter.modules", "configs/s4_pass1_r64_v2.yaml", "same 120 modules", "120"),
           Q("adapter.parent_training", LOG, "p1r64_v2 (job 3770295) trained 450 steps (3 epochs, 35.5 min trainer time)", "450 steps, 3 epochs"),
           Q("adapter.parent_rows", LOG, "p1 subset sha256 38b88332cca09403af6dc93b50d665f37ded193286e4b8ab31d49a24b1282483, 1,237 rows (≤ 1,024 tokens)", "1,237 rows"),
-          Q("adapter.anneal_rows", "configs/s4_pass1_r64_v2_anneal.yaml", "--raw 541 --kept 536", "536 rows <= 512 tokens"),
+          Q("adapter.anneal_rows", LOG, "concise512 corpus 635 rows, sha f2a987ba…", "635 rows <= 512 tokens"),
           Q("adapter.anneal_lr", "configs/s4_pass1_r64_v2_anneal.yaml", "learning_rate 3e-5", "lr 3e-5, 1 epoch"),
           Q("adapter.sha_prefix", LOG, "anneal checkpoint-77 (2539d15f…, config d49d1c1c…)", "2539d15f…"),
           Q("model.loop", "../../agent-docs/models/inkling2.md",

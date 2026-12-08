@@ -158,5 +158,5 @@ Built for the White Circle Halo Competition.
 
 - **Base model:** `thinkingmachines/Inkling-2-Mini`, Apache-2.0. The p1 adapter is a derivative of it.
 - **Chat prompts:** OpenAssistant oasst2 (2023-11-05 release), Apache-2.0, used with attribution.
-- **Questions** come from public benchmarks (GSM8K, MATH, CRUXEval, IFEval, MMLU-Pro, BFCL) and a procedural generator. The released journals hold token ids, timings and verdicts, never question text; the sealed-test journal holds timings, verdicts and output hashes only.
+- **Questions** come from public benchmarks (GSM8K, MATH, CRUXEval, IFEval, MMLU-Pro, BFCL) and a procedural generator. The released journals hold token ids, timings and verdicts, never question text; the sealed-test journal holds ids, timings, correctness, router output hashes and first-divergence diagnostics, including the token ids at that decision.
 - **Code** (`code/`): from our Halo fork, under the Halo License (Apache-2.0 with supplemental terms; full copy in `code/LICENSE-HALO`). Docs, paper and figures: Apache-2.0 (`LICENSE`).
