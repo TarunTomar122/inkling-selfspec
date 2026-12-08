@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>inkling-selfspec</title>
-<meta name="description" content="Inkling-2-Mini answers 1.9× faster with the same accuracy. No extra model; the full 3-loop model checks every token.">
+<meta name="description" content="Inkling-2-Mini answers 1.92× faster on the pre-registered 300-item sealed test, 249 of 300 correct for both. No extra model; the full 3-loop model checks every token.">
 <style>
 :root {
   color-scheme: light;
@@ -91,7 +91,7 @@ footer a, .links a { color: var(--accent); }
     <button class="theme" id="theme" type="button">Theme: auto</button>
   </header>
 
-  <h1>Inkling-2-Mini answers <em><span id="h-x">1.9</span>× faster</em>.<br>Same accuracy. No extra model.</h1>
+  <h1>Inkling-2-Mini answers <em>1.92× faster</em> on the sealed test.<br>249 of 300 correct for both. No extra model.</h1>
   <p class="lede">A looped model runs 12 of its 24 layers three times for every token. The router lets it skip that work whenever it safely can. It copies spans it has already seen, or drafts with a single loop. Then the full 3-loop model checks every token before it is kept.</p>
   <div class="links">
     <a href="https://github.com/TarunTomar122/inkling-selfspec">Code &amp; README</a>
@@ -249,7 +249,6 @@ const DATA = {"q":{"n":75,"speedup":1.9296804898002735,"saved":48.17794939184453
   $("theme").addEventListener("click", () => render(mode));
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => render(mode));
   render("q");
-  $("h-x").textContent = DATA.q.speedup.toFixed(1);
 
   // Explainer animation (illustrative sentence; chunk types show the mechanism).
   const sentence = ["The", " area", " is", " 6", " ×", " 7", " =", " 42", ".", " So", " the", " area", " is", " 42", " square", " metres", "."];
