@@ -29,6 +29,10 @@ DER = "release_v3/tools/derived.json"
 PV3_ = "router_v2/PREREG_v3_calB.md"
 PT_ = "router_v2/PREREG_router_test300.md"
 LOG = "stage4_run_log.md"
+T300 = "router_v2/test300_v3/endpoints/endpoints.json"  # endpoints_test300.py: all 300 items and the 292 outside the overlap ids
+A300 = "router_v2/test300_v3/analysis_300/analysis.json"
+M300 = "router_v2/test300_v3/merged/summary.json"
+T300_MD = "router_v2/test300_v3/README.md"
 ROUTER, CAP = "specp1:12:3:look2x15", "specp1:12:3:look2x15@4608"  # the router (internally v3) and its @4608 arm
 
 pct = lambda v: round(100 * v, 1)  # noqa: E731
@@ -124,7 +128,7 @@ def entries():
           Q("partition.chat_numeric", PV4, "1 state_mismatch flag per arm; the partition check gives `numeric` for both.",
             "chat: 1 flag, numeric"),
           Q("test300.prereg_hold_rule", PT, "one-sided 95% lower bound is above −1.5 pp", "-1.5 pp"),
-          Q("test300.status", PT, "The run is now stock (`mini:3`) + **router v3** (`specp1:12:3.0:look2x15`) only.", "PENDING"),
+          Q("test300.arms", PT, "The run is now stock (`mini:3`) + **router v3** (`specp1:12:3.0:look2x15`) only.", "stock + router"),
           Q("cost.hf_gate", LOG, "347 s wall, about $0.50", "$0.50"),
           Q("cost.hf_pilot", LOG, "**Cost.** About $15.6; HF balance $28.67.", "$15.6"),
           Q("cost.hf_calB", LOG, "Shard wall times 1h31m, 1h42m and 2h08m: about $27.", "$27"),
@@ -133,7 +137,7 @@ def entries():
           Q("cost.nebius_total", LOG, "Nebius total so far about $7 of $30.", "$7"),
           Q("cost.nebius_v4", LOG, "about 30 min, about $0.75", "$0.75"),
           Q("cost.nebius_chat", LOG, "**Cost.** About $6.2; the VM was deleted.", "$6.2"),
-          Q("cost.test300_gpu_h", LOG, "About 22 GPU-hours.", "~22 GPU-h (queued)"),
+          Q("cost.test300_gpu_h", LOG, "About 22 GPU-hours.", "~22 GPU-h (planned budget)"),
           Q("adapter.rank", "configs/s4_pass1_r64_v2_anneal.yaml", "lora_r: 64", "r64"),
           Q("adapter.alpha", "configs/s4_pass1_r64_v2_anneal.yaml", "lora_alpha: 128", "alpha 128"),
           Q("adapter.distill_alpha", "configs/s4_pass1_r64_v2_anneal.yaml", "distill_alpha: 0.5", "KL/CE mix 0.5"),
@@ -162,6 +166,48 @@ def entries():
           Q("rw.dflash2_size", "release_v3/CITATIONS_VERIFIED.md", "0.5B BF16 drafter, Apache-2.0", "0.5B drafter"),
           Q("data.oasst2", PV4, "30 prompts from OpenAssistant oasst2 (2023-11-05 ready trees, Apache-2.0", "oasst2, Apache-2.0"),
           Q("data.oasst2_split", PV4, "15 single-turn root prompts", "15 single + 15 three-turn")]
+    for pre in ("all_300", "excl_mini_prior_290", "excl_any_prior_242"):
+        t = f"test300.{pre}"
+        E += [J(f"{t}.n", T300, f"{pre}.n", ident, None),
+              J(f"{t}.speedup_x", T300, f"{pre}.speedup", r2, None, "sum stock s / sum router s"),
+              J(f"{t}.speedup_ci95_lo_x", T300, f"{pre}.speedup_ci95.0", r2, None),
+              J(f"{t}.speedup_ci95_hi_x", T300, f"{pre}.speedup_ci95.1", r2, None),
+              J(f"{t}.time_saved_pct", T300, f"{pre}.time_saved", pct, None),
+              J(f"{t}.time_saved_ci95_lo_pct", T300, f"{pre}.time_saved_ci95.0", pct, None),
+              J(f"{t}.time_saved_ci95_hi_pct", T300, f"{pre}.time_saved_ci95.1", pct, None),
+              J(f"{t}.stock_accuracy_pct", T300, f"{pre}.stock_accuracy", pct, None),
+              J(f"{t}.router_accuracy_pct", T300, f"{pre}.router_accuracy", pct, None),
+              J(f"{t}.acc_diff_pp", T300, f"{pre}.acc_diff_pp", r1, None, "router - stock, paired"),
+              J(f"{t}.acc_diff_ci95_lo_pp", T300, f"{pre}.acc_diff_ci95_pp.0", r1, None),
+              J(f"{t}.acc_diff_ci95_hi_pp", T300, f"{pre}.acc_diff_ci95_pp.1", r1, None),
+              J(f"{t}.acc_diff_lcb95_one_sided_pp", T300, f"{pre}.acc_diff_lcb95_one_sided_pp", r1, None,
+                "5th percentile of the same bootstrap"),
+              J(f"{t}.only_router_correct", T300, f"{pre}.only_router_correct", ident, None),
+              J(f"{t}.only_stock_correct", T300, f"{pre}.only_stock_correct", ident, None),
+              J(f"{t}.mcnemar_p", T300, f"{pre}.mcnemar_p", r2, None, "exact McNemar"),
+              J(f"{t}.identical_items", T300, f"{pre}.identical_outputs", ident, None),
+              J(f"{t}.state_mismatch", T300, f"{pre}.partition_check.state_mismatch", ident, None),
+              J(f"{t}.partition_numeric", T300, f"{pre}.partition_check.verdicts.numeric", ident, None),
+              J(f"{t}.outside_valid", T300, f"{pre}.partition_check.outside_valid", ident, None),
+              J(f"{t}.nonfinite_logits", T300, f"{pre}.nonfinite_logits", ident, None, "in the divergence replays"),
+              J(f"{t}.divergence_replays", T300, f"{pre}.divergence_replays", ident, None)]
+        for v in ("near_tie", "ambiguous_tie"):
+            E.append(J(f"{t}.verdicts.{v}", T300, f"{pre}.divergence_verdicts.{v}", ident, None))
+    E += [J("test300.stock_mean_s", A300, "serial_total_sec", lambda v: round(v / 300), None, "mean wall s per answer"),
+          J("test300.router_mean_s", T300, "all_300.router_sec", lambda v: round(v / 300), None, "mean wall s per answer"),
+          J("test300.stock_correct", T300, "all_300.stock_accuracy", lambda v: round(v * 300), None, "of 300"),
+          J("test300.router_correct", T300, "all_300.router_accuracy", lambda v: round(v * 300), None, "of 300"),
+          J("test300.router.tokens_per_round", M300, f"arms.{ROUTER}.mean_tokens_per_round", r2, None),
+          J("test300.router.lookup_round_share_pct", M300, f"arms.{ROUTER}.lookup.share_of_rounds", pct, None),
+          J("test300.router.truncated", A300, f"arms.{ROUTER}.truncated", ident, None),
+          J("test300.stock_truncated", A300, "serial_truncated", ident, None),
+          Q("test300.prior_mini", T300_MD, "- 10 items (5 IFEval, 3 BFCL, 2 MMLU-Pro): stock Mini and the p2r32 2-loop adapter",
+            "10 items answered by stock Mini before registration"),
+          Q("test300.prior_varloop", T300_MD, "- 49 items: a different model, thinkingmachines/TML-d24-varloop-research",
+            "49 items answered by TML-d24-varloop-research before registration"),
+          Q("test300.registered", T300_MD, "test_300 was registered on 2026-12-03 at 05:40:06 UTC (commit f861ae61",
+            "registered 2026-12-03 05:40 UTC"),
+          Q("test300.jobs", T300_MD, "jobs 3775926–3775931 (6 shards × 50, exit 0), code 06eb2130", "6 x 50, code 06eb2130")]
     return E
 
 
@@ -210,11 +256,10 @@ def main():
                     "number) and rounded as shown; kind quote: the verbatim text in a Markdown source. Built and checked "
                     "by tools/build_numbers.py. 'router' = arm specp1:12:3:look2x15 (1-loop p1 draft + copy-ahead, "
                     "3-loop verify); 'stock' = serial 3-loop Mini.",
-           "pending": {"test300": "TODO: the sealed test_300 run (stock + v3, PREREG_router_test300.md addendum 2) has "
-                                  "not run; no number from it is used anywhere."},
-           "unsourced": {"cost.modal_usd": "The Modal dollar total (about $20, per the brief) is not recorded in any "
-                                           "repo file; the run log records GPU time only (32 GPU-min + 3.2 GPU-h). "
-                                           "Shown as GPU time, the dollar figure marked TODO."},
+           "test300": "The sealed test_300 run (stock + router, PREREG_router_test300.md addendum 2): entries test300.*, "
+                      "from router_v2/test300_v3/ (all 300 items; the 290 outside the 10 items stock Mini answered before "
+                      "registration; the 242 outside all 58 items with any earlier model output).",
+           "units": {"cost.modal": "Modal usage is given in GPU time (32 GPU-min + 3.2 GPU-h), as the run log records it."},
            "numbers": out}
     OUT.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
     print(f"[ok] {len(out)} numbers checked and written to {OUT}")

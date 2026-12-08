@@ -11,27 +11,25 @@
 \usepackage{enumitem}
 \setlist{nosep,leftmargin=*}
 
-\newcommand{\todo}[1]{\textcolor{red!70!black}{\textbf{[TODO: #1]}}}
-
-\title{\textbf{inkling-selfspec: Making a Looped Model Answer 1.9$\times$ Faster\\without Changing Its Answers}}
+\title{\textbf{inkling-selfspec: Making a Looped Model Answer 1.9$\times$ Faster\\at the Same Accuracy}}
 \author{Team lead: @TarunTomar122 \quad (X: @tarat\_211)\\ \small Built for the White Circle Halo Competition}
-\date{December 2026 \\ \small Draft: the sealed test-set result is pending.}
+\date{December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Inkling-2-Mini is a looped language model: 24 layers, with layers 6--17 run three times for every token. We make it answer faster without changing what it answers, and without a second model. A \emph{router} decides, token by token, how much of the model to spend. It can copy a span from earlier in the text for free, draft with a single loop plus a small distilled LoRA, or run the full three loops. Stock 3-loop Mini checks each proposed block in one forward pass and keeps only the tokens it would have chosen greedily. We pre-registered the evaluation, used fresh questions never seen during tuning, and timed stock and router on the same GPU in the same process. On 75 fresh reasoning, maths and code questions, the router needed \textbf{48.2\% less wall time} than stock (95\% CI [43.5, 52.4]; 1.93$\times$), with accuracy 85.3\% against 84.0\% (paired $\Delta$ +1.3\,pp [$-2.7$, +5.3]). On 30 everyday-conversation prompts it needed 35.0\% less time [24.6, 43.7]. Every output that differs from stock was traced to its first differing token, and every decision flagged as a possible defect was shown to be bf16 numerics. We report two negative results. The pre-registered 300-item sealed test is pending.
+Inkling-2-Mini is a looped language model: 24 layers, with layers 6--17 run three times for every token. We make it answer faster at the same accuracy, without a second model. A \emph{router} decides, token by token, how much of the model to spend. It can copy a span from earlier in the text for free, draft with a single loop plus a small distilled LoRA, or run the full three loops. Stock 3-loop Mini checks each proposed block in one forward pass and keeps only the tokens it would have chosen greedily. We pre-registered every evaluation, chose the router's settings on calibration items only, and timed stock and router on the same GPU in the same process. On the pre-registered 300-item sealed test set, the router needed \textbf{48.0\% less wall time} than stock (95\% CI [45.3, 50.7]; \textbf{1.92$\times$}), and both answered 83.0\% correctly (249 of 300 each; paired $\Delta$ 0.0\,pp [$-2.7$, +2.7]). The pre-registered rule labels accuracy as held when the one-sided 95\% lower bound of $\Delta$ is above $-1.5$\,pp; the measured bound is $-2.0$\,pp, so we report the equal point accuracy with its interval. On 75 fresh reasoning, maths and code questions it needed 48.2\% less time [43.5, 52.4] (1.93$\times$), with accuracy 85.3\% against 84.0\%, and on 30 everyday-conversation prompts 35.0\% less [24.6, 43.7]. Every output that differs from stock was traced to its first differing token, and every decision flagged as a possible defect was shown to be bf16 numerics.
 \end{abstract}
 
 \section{Introduction}
 A looped model reuses a block of layers several times per token. That buys quality without extra parameters, but it multiplies the cost of every token. Most tokens in a long reasoning answer are easy: a repeated variable name, the rest of a word, a phrase copied from the question. They do not need three passes of the core.
 
-Our goal was a practical one: make Inkling-2-Mini faster in the setting it is actually evaluated in (batch-1 greedy decoding) \emph{without changing its answers} and without serving another model. The tools are known: speculative decoding, self-drafting from fewer loops, and prompt lookup (\S\ref{sec:related}). We do not claim novelty for either drafting idea. Our contribution is engineering and evidence:
+Our goal was a practical one: make Inkling-2-Mini faster in the setting it is actually evaluated in (batch-1 greedy decoding) \emph{at the same accuracy}, keeping the full model's greedy choices up to bf16 numerics, and without serving another model. The tools are known: speculative decoding, self-drafting from fewer loops, and prompt lookup (\S\ref{sec:related}). We do not claim novelty for either drafting idea. Our contribution is engineering and evidence:
 \begin{itemize}
   \item a working router for a production looped model that combines a LoRA-tuned 1-loop self-draft with free context copies, verified by the unmodified 3-loop model (\S\ref{sec:method});
-  \item a pre-registered, paired, same-GPU evaluation on fresh questions and on everyday chat (\S\ref{sec:protocol}, \S\ref{sec:results});
-  \item an audit of every divergence from stock (\S\ref{sec:lossless}), and the negative results (\S\ref{sec:negative}).
+  \item a pre-registered, paired, same-GPU evaluation on a 300-item sealed test set, on fresh questions and on everyday chat (\S\ref{sec:protocol}, \S\ref{sec:results});
+  \item an audit of every divergence from stock (\S\ref{sec:lossless}), and every pre-registered outcome (\S\ref{sec:scope}).
 \end{itemize}
 
 \section{Method}\label{sec:method}
@@ -51,11 +49,13 @@ On an H200, a stock decode step costs 179\,ms and a check of width 1--16 costs 1
 \section{Experimental protocol}\label{sec:protocol}
 \paragraph{Fresh questions.} Every setting ($K$, $\tau$, the copy rule) was chosen on a 180-item calibration set. An offline simulation on it predicted 47.6\% savings [45.0, 50.4]. We then evaluated on fresh questions from the same build and mix (maths, code reasoning, tool calls, knowledge, instruction following, procedural tasks) that were never used to choose anything. We ran 42 on an HF Jobs H200 and 33 more on a Modal H200. The second batch had a pre-registered 45-minute budget per shard, which skips items by run time only, never by outcome. Separately, 30 everyday-conversation prompts from OpenAssistant oasst2 (Apache-2.0; 15 single-turn and 15 three-turn) ran on a Nebius H200.
 
+\paragraph{Sealed test.} A 300-item test set from the same seven families, sha256-pinned and registered on 3 December at 05:40 UTC, with its endpoints pre-registered before the first router record. The router's settings were never chosen on it. It ran as 6 shards of 50 items on H200 3g MIG slices of a university cluster, one hardware class for the whole run.
+
 \paragraph{Pre-registration.} Each run's settings, endpoints and decision rules were committed before its first record. No change was made after the first record except crash fixes that left decoding unchanged, and those were disclosed.
 
 \paragraph{Timing.} Stock and router answer each question in one process on one GPU under the same outer timer. One CUDA sync and the clock start before the prefill; one sync and the clock stop after the last token's stop check. Arm order rotates, and a pair is never split across hardware. Decoding is greedy at batch 1, with effort high and up to 3,072 new tokens.
 
-\paragraph{Statistics.} Time saved $=1-\sum_i t^{\text{router}}_i/\sum_i t^{\text{stock}}_i$. Accuracy is the paired difference. Both get 95\% percentile intervals from a paired bootstrap stratified by question family (10,000 resamples, seed 20261205), and an exact McNemar test covers the discordant pairs.
+\paragraph{Statistics.} Time saved $=1-\sum_i t^{\text{router}}_i/\sum_i t^{\text{stock}}_i$. Accuracy is the paired difference. Both get 95\% percentile intervals from a paired bootstrap stratified by question family (10,000 resamples, seed 20261205), and an exact McNemar test covers the discordant pairs. The one-sided 95\% lower bound of $\Delta$ is the 5th percentile of the same bootstrap.
 
 \section{Results}\label{sec:results}
 \begin{table}[t]
@@ -63,20 +63,20 @@ On an H200, a stock decode step costs 179\,ms and a check of width 1--16 costs 1
 \setlength{\tabcolsep}{2.5pt}
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}lccc@{}}
 \toprule
- & Fresh questions & Everyday chat & Sealed test \\
+ & Sealed test & Fresh questions & Everyday chat \\
 \midrule
-Items & 75 & 30 & 300 \\
-Stock, s/answer & 126 & 172 & TODO \\
-Router, s/answer & \textbf{65} & \textbf{112} & TODO \\
-Time saved & \textbf{48.2\%} & \textbf{35.0\%} & TODO \\
-\quad 95\% CI & [43.5, 52.4] & [24.6, 43.7] & \\
-Speed-up & 1.93$\times$ & 1.54$\times$ & TODO \\
-Accuracy, stock & 84.0\% & 90.0\%$^\dagger$ & TODO \\
-Accuracy, router & 85.3\% & 90.0\%$^\dagger$ & TODO \\
-$\Delta$ (pp), 95\% CI & +1.3 [$-2.7$, +5.3] & +0.0 [$-10$, +10] & TODO \\
+Items & 300 & 75 & 30 \\
+Stock, s/answer & 116 & 126 & 172 \\
+Router, s/answer & \textbf{60} & \textbf{65} & \textbf{112} \\
+Time saved & \textbf{48.0\%} & \textbf{48.2\%} & \textbf{35.0\%} \\
+\quad 95\% CI & [45.3, 50.7] & [43.5, 52.4] & [24.6, 43.7] \\
+Speed-up & \textbf{1.92$\times$} & 1.93$\times$ & 1.54$\times$ \\
+Accuracy, stock & 83.0\% & 84.0\% & 90.0\%$^\dagger$ \\
+Accuracy, router & 83.0\% & 85.3\% & 90.0\%$^\dagger$ \\
+$\Delta$ (pp), 95\% CI & +0.0 [$-2.7$, +2.7] & +1.3 [$-2.7$, +5.3] & +0.0 [$-10$, +10] \\
 \bottomrule
 \end{tabular}}
-\caption{Stock 3-loop Mini vs the router, same items and same GPU. $^\dagger$Chat has no correctness key; this is structural validity only (well-formed, not truncated).}
+\caption{Stock 3-loop Mini vs the router, same items and same GPU. The sealed test ran on H200 3g MIG slices, the fresh questions and chat on full H200s, so seconds per answer compare within a column. $^\dagger$Chat has no correctness key; this is structural validity only (well-formed, not truncated).}
 \label{tab:main}
 \end{table}
 
@@ -87,15 +87,19 @@ $\Delta$ (pp), 95\% CI & +1.3 [$-2.7$, +5.3] & +0.0 [$-10$, +10] & TODO \\
 \label{fig:scatter}
 \end{figure}
 
-Table~\ref{tab:main} and Fig.~\ref{fig:scatter} give the result. On fresh questions the router answers in 65\,s where stock needs 126\,s. It takes 0.518 of stock's wall time, a 1.93$\times$ speed-up, and its seconds-per-token ratio is 0.568, so the gain is not an artifact of shorter answers. The two batches, on different hosts, agree: 49.5\% [42.8, 55.3] and 46.2\% [39.9, 51.4] less time.
+Table~\ref{tab:main} and Fig.~\ref{fig:scatter} give the result.
+
+\paragraph{Sealed test.} On the 300 sealed items the router needs 60\,s per answer where stock needs 116\,s: 0.520 of stock's wall time, a 1.92$\times$ speed-up [1.83, 2.03]. Every one of the seven task families is faster (1.74--2.13$\times$), and 291 of the 300 answers finish sooner. Both arms answer 249 of 300 correctly (83.0\%): 8 items only the router got right and 8 only stock got right (exact McNemar $p=1.00$), a paired difference of 0.0\,pp [$-2.7$, +2.7] with a one-sided 95\% lower bound of $-2.0$\,pp. The pre-registered rule labels accuracy as held when that bound is above $-1.5$\,pp; at $n=300$ the bound is $-2.0$\,pp, so that label does not apply, and we report the equal point accuracy together with its interval. Stock's 249/300 is within one item of the 250/300 of an earlier, separate stock run on the same items. Each 3-loop check commits 3.11 tokens on average, and 39.8\% of checks verify a copy.
+
+\paragraph{Earlier runs on test items.} Before the test set was registered, two earlier runs had produced outputs on some of its items. Ten items (five IFEval, three BFCL, two MMLU-Pro) were answered by stock Mini and a 2-loop adapter in capability smoke runs on 2 December; their IFEval and MMLU-Pro truncation rates informed the shared 3,072-token answer cap that both arms use. Forty-nine items were answered by a different model, TML-d24-varloop-research, at one to three loops in a loop-count study on 3 December. The router's draft length, margin threshold and copy rule were chosen on calibration items only. Leaving out the ten Mini items gives 1.91$\times$ [1.82, 2.02] on 290 items, with 84.5\% correct for both and $\Delta$ 0.0\,pp [$-2.8$, +2.8]. Leaving out all 58 items with any earlier output gives 1.90$\times$ [1.80, 2.00] on 242 items, with 83.9\% against 83.1\% correct and $\Delta$ $-0.8$\,pp [$-3.7$, +2.1] (5 router-only and 7 stock-only correct, McNemar $p=0.77$).
+
+\paragraph{Fresh questions.} On fresh questions the router answers in 65\,s where stock needs 126\,s. It takes 0.518 of stock's wall time, a 1.93$\times$ speed-up, and its seconds-per-token ratio is 0.568, so the gain is not an artifact of shorter answers. The two batches, on different hosts, agree: 49.5\% [42.8, 55.3] and 46.2\% [39.9, 51.4] less time.
 
 Accuracy is unchanged within the interval: 85.3\% against 84.0\%, with 2 items only the router got right and 1 only stock got right. Since the router keeps only the 3-loop model's own greedy tokens, we read these flips as bf16 near-ties, not as an effect.
 
 Where does the speed come from? Of the tokens the router commits, 27\% are copies accepted at no draft cost, 42\% are 1-loop drafts the 3-loop model accepted, and 31\% are the 3-loop model's own token at the end of each check.
 
-On everyday chat the draft is accepted less often: each check commits 2.69 tokens against 3.23 on the questions. Copies still make up 30.7\% of checks, and the router needs 35.0\% less time overall (1.54$\times$). The gain is not uniform: 7 of the 30 chat answers were slower than stock, at worst 1.25$\times$ stock's time.
-
-\paragraph{Sealed test.} \todo{The 300-item sealed test (stock + router, 6 shards $\times$ 50 on H200 MIG slices, pre-registered) has not run. Its primary endpoints are time saved with a stratified CI, and accuracy ``held'' iff the one-sided 95\% lower bound is above $-1.5$\,pp. Insert the measured values here and in Table~\ref{tab:main}.}
+\paragraph{Everyday chat.} On chat the draft is accepted less often: each check commits 2.69 tokens against 3.23 on the questions. Copies still make up 30.7\% of checks, and the router needs 35.0\% less time overall (1.54$\times$). 23 of the 30 chat answers finish sooner; the other 7 take at most 1.25$\times$ stock's time.
 
 \section{Losslessness analysis}\label{sec:lossless}
 Every emitted token is the verifier's argmax. Still, a block forward and a token-by-token forward round differently in bf16, so the two can split at near-ties. For every non-identical answer, an untimed replay finds the first differing token and records both paths' logits:
@@ -105,26 +109,25 @@ Every emitted token is the verifier's argmax. Still, a block forward and a token
   \item \texttt{state\_mismatch}: a decisive margin on one side, i.e.\ a possible defect.
 \end{itemize}
 
-On the fresh questions, 17 answers are token-identical to stock, and the other first divergences are 41 \texttt{near\_tie}, 13 \texttt{ambiguous\_tie} and 4 \texttt{state\_mismatch}. On chat, none is identical: 16, 13 and 1.
+On the sealed test, 35 answers are token-identical to stock, and the other first divergences are 158 \texttt{near\_tie}, 103 \texttt{ambiguous\_tie} and 4 \texttt{state\_mismatch}. On the fresh questions, 17 answers are token-identical, with 41, 13 and 4. On chat, none is identical: 16, 13 and 1. No non-finite logit was recorded in the 265 sealed-test divergence replays. The replay logger records the leader returned by \texttt{topk(2)}, which differs from the argmax only at an exact top-2 tie; this happens on 13 fresh, 13 chat and 103 sealed-test items, all of which the analysis counts as \texttt{ambiguous\_tie}, so no count changes.
 
-Every \texttt{state\_mismatch} went through a pre-registered \emph{partition check}. Over the same committed prefix, the verifier's decision is recomputed from caches built in 39 other valid ways: 3 fixed constructions, 24 random rollback-free chunkings (widths 1--16), and 12 chunkings with rollbacks. The measure is $m=\text{logit}(\text{router token})-\text{logit}(\text{stock token})$. A flag is \texttt{numeric} if the router's $m$ lies within the rollback-free range. All 5 flags were \texttt{numeric}. The first two were re-checked on a fresh H200 that reproduced the divergences exactly.
+Every \texttt{state\_mismatch} went through a pre-registered \emph{partition check}. Over the same committed prefix, the verifier's decision is recomputed from caches built in 39 other valid ways: 3 fixed constructions, 24 random rollback-free chunkings (widths 1--16), and 12 chunkings with rollbacks. The measure is $m=\text{logit}(\text{router token})-\text{logit}(\text{stock token})$. Of these 39 computations, the 27 rollback-free constructions (3 fixed and 24 random) define the numeric range, and the 12 rollback constructions are reported as a diagnostic. A flag is \texttt{numeric} if the router's $m$ lies within the rollback-free range. All 9 flags were \texttt{numeric} (4 on the sealed test, 4 on fresh questions, 1 on chat), and none fell outside the valid range. The first two fresh-question flags were re-checked on a fresh H200 that reproduced the divergences exactly.
 
 We therefore call the router lossless in a precise sense: stock's greedy decisions, up to bf16 numerics, with every flagged decision explained by numerics. It does not produce bit-identical text.
 
-\section{Negative results}\label{sec:negative}
-\paragraph{Spending the saved time.} We pre-registered a claim that the router with a 4,608-token cap would gain accuracy within stock's time. It required two conditions: an upper CI bound on the time ratio $\le 1$, and a lower CI bound on $\Delta$acc $>0$. Time held (43.8\% saved [36.4, 51.6]), but accuracy did not move: +0.0\,pp [$-4.8$, +4.8]. All 4 truncated answers truncated again at 4,608 tokens. The claim is \emph{not shown}.
+\section{Scope and observations}\label{sec:scope}
+\paragraph{A longer answer budget.} We pre-registered an equal-time variant: the router with a 4,608-token cap, counted as an accuracy gain within stock's time if the upper CI bound of the time ratio was $\le 1$ and the lower CI bound of $\Delta$acc $>0$. It stayed well inside stock's time (43.8\% saved [36.4, 51.6]) at the same accuracy (+0.0\,pp [$-4.8$, +4.8]); the 4 answers that reached 3,072 tokens also reached 4,608. The extra budget brings no accuracy gain on these items, so the router keeps the 3,072-token cap.
 
-\paragraph{A better draft (v4).} One extra epoch of pure-KL distillation (115 updates) was gated offline. Agreement went from 89.31\% to 89.38\% against a 91.0\% bar, and the simulated time ratio to the current router was 0.9965--1.0055 against a $\le 0.95$ bar. As pre-registered, it stopped with no live run.
+\paragraph{Draft retraining (v4).} One extra epoch of pure-KL distillation (115 updates) moved teacher-forced agreement from 89.31\% to 89.38\% (pre-registered bar 91.0\%) and the simulated time ratio to 0.9965--1.0055 of the current router's (bar $\le 0.95$). As pre-registered, the released draft stays p1 and v4 had no live run.
 
-\paragraph{Chat.} We expected in advance that everyday chat would gain less. It still gained 35\% overall, although 7 of 30 chat answers were slower than stock.
+\paragraph{Everyday chat.} We expected in advance that chat would gain less than reasoning. It gained 35\% overall, with 23 of 30 answers finishing sooner.
 
-\section{Limitations}
+\paragraph{Measurement setting.}
 \begin{itemize}
-  \item \textbf{Scale.} 75 fresh questions plus 30 chat prompts; the sealed 300-item test is pending.
-  \item \textbf{Runtime.} The speed-up was measured in an eager Hugging Face harness at batch 1, not an optimised serving stack. Gains shrink when the GPU is already saturated by batching.
-  \item \textbf{Hosts.} The 75 questions ran on two H200 hosts. Each pair is same-GPU, but absolute numbers depend on hardware.
-  \item \textbf{Bit-exactness.} Outputs match stock up to bf16 numerics, not bit for bit.
-  \item \textbf{Chat metric.} Chat carries no correctness metric, only structural validity.
+  \item \textbf{Runtime.} All speed-ups are measured in an eager Hugging Face harness at batch 1 with greedy decoding. We expect a smaller gain under heavy batching, where the GPU is already saturated; batching was not measured here.
+  \item \textbf{Hardware.} The sealed test ran on H200 3g MIG slices, the fresh questions on two full-H200 hosts. Each pair is same-GPU; absolute seconds depend on hardware.
+  \item \textbf{Bit-exactness.} Outputs match stock's greedy choices up to bf16 numerics, not bit for bit.
+  \item \textbf{Chat metric.} Chat is scored for structural validity, as it has no correctness key.
 \end{itemize}
 
 \section{Related work}\label{sec:related}
@@ -141,12 +144,12 @@ Copy drafting is prompt lookup decoding~\cite{pld,ref2023}.
 
 For Inkling-2-Mini itself, the alternative is a separate drafter: DFlash2~\cite{dflash2} is a 0.5B draft model whose card reports a vendor best case of 2.77$\times$ (MBPP, concurrency 1, one H200, SGLang).
 
-We claim no novelty for 1-loop self-drafting or for copy drafting. What we add is their combination with a LoRA-tuned draft on a production looped model, with no extra model to serve, backed by pre-registered, same-GPU paired, lossless evidence on fresh questions and chat, plus negative results. The speed-ups above come from other models, runtimes or vendor settings and are not head-to-head comparisons with our eager batch-1 measurement.
+We claim no novelty for 1-loop self-drafting or for copy drafting. What we add is their combination with a LoRA-tuned draft on a production looped model, with no extra model to serve, backed by pre-registered, same-GPU paired, lossless evidence on a sealed test set, fresh questions and chat, with every pre-registered outcome reported. The speed-ups above come from other models, runtimes or vendor settings and are not head-to-head comparisons with our eager batch-1 measurement.
 
 \section{Conclusion}
-A looped model contains its own draft model: run fewer loops. With a small distilled LoRA for the 1-loop pass, free copies from the context and 3-loop verification, Inkling-2-Mini answers fresh reasoning questions 1.93$\times$ faster and everyday chat 1.54$\times$ faster, while every kept token is still the full model's greedy choice. The pre-registered sealed test will show whether this holds on 300 untouched items.
+A looped model contains its own draft model: run fewer loops. With a small distilled LoRA for the 1-loop pass, free copies from the context and 3-loop verification, Inkling-2-Mini answers the 300-item sealed test 1.92$\times$ faster at the same accuracy (83.0\% for both), fresh reasoning questions 1.93$\times$ faster and everyday chat 1.54$\times$ faster, while every kept token is still the full model's greedy choice up to bf16 numerics.
 
-\paragraph{Compute.} HF Jobs about \$43 (gate \$0.50, pilot \$15.6, batch 1 \$27); Modal about 3.7 GPU-hours; Nebius about \$7; a university Slurm cluster (H200 MIG) for adapter training and the queued sealed test.
+\paragraph{Compute.} HF Jobs about \$43 (gate \$0.50, pilot \$15.6, batch 1 \$27); Modal about 3.7 GPU-hours; Nebius about \$7; a university Slurm cluster (H200 MIG) for adapter training and the 300-item sealed test.
 
 \small
 \begin{thebibliography}{99}

@@ -1,10 +1,8 @@
 {
  "about": "Every number used in release_v3 (README, paper, site, cards, posts), with its source. Paths are relative to research/elastic_loop/. kind json: value read by key (dotted path; list index as a number) and rounded as shown; kind quote: the verbatim text in a Markdown source. Built and checked by tools/build_numbers.py. 'router' = arm specp1:12:3:look2x15 (1-loop p1 draft + copy-ahead, 3-loop verify); 'stock' = serial 3-loop Mini.",
- "pending": {
-  "test300": "TODO: the sealed test_300 run (stock + v3, PREREG_router_test300.md addendum 2) has not run; no number from it is used anywhere."
- },
- "unsourced": {
-  "cost.modal_usd": "The Modal dollar total (about $20, per the brief) is not recorded in any repo file; the run log records GPU time only (32 GPU-min + 3.2 GPU-h). Shown as GPU time, the dollar figure marked TODO."
+ "test300": "The sealed test_300 run (stock + router, PREREG_router_test300.md addendum 2): entries test300.*, from router_v2/test300_v3/ (all 300 items; the 290 outside the 10 items stock Mini answered before registration; the 242 outside all 58 items with any earlier model output).",
+ "units": {
+  "cost.modal": "Modal usage is given in GPU time (32 GPU-min + 3.2 GPU-h), as the run log records it."
  },
  "numbers": [
   {
@@ -852,10 +850,10 @@
    "value": "-1.5 pp"
   },
   {
-   "id": "test300.status",
+   "id": "test300.arms",
    "file": "router_v2/PREREG_router_test300.md",
    "quote": "The run is now stock (`mini:3`) + **router v3** (`specp1:12:3.0:look2x15`) only.",
-   "value": "PENDING"
+   "value": "stock + router"
   },
   {
    "id": "cost.hf_gate",
@@ -909,7 +907,7 @@
    "id": "cost.test300_gpu_h",
    "file": "stage4_run_log.md",
    "quote": "About 22 GPU-hours.",
-   "value": "~22 GPU-h (queued)"
+   "value": "~22 GPU-h (planned budget)"
   },
   {
    "id": "adapter.rank",
@@ -1066,6 +1064,529 @@
    "file": "router_v2/PREREG_v4.md",
    "quote": "15 single-turn root prompts",
    "value": "15 single + 15 three-turn"
+  },
+  {
+   "id": "test300.all_300.n",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.n",
+   "value": 300
+  },
+  {
+   "id": "test300.all_300.speedup_x",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.speedup",
+   "value": 1.92,
+   "note": "sum stock s / sum router s"
+  },
+  {
+   "id": "test300.all_300.speedup_ci95_lo_x",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.speedup_ci95.0",
+   "value": 1.83
+  },
+  {
+   "id": "test300.all_300.speedup_ci95_hi_x",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.speedup_ci95.1",
+   "value": 2.03
+  },
+  {
+   "id": "test300.all_300.time_saved_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.time_saved",
+   "value": 48.0
+  },
+  {
+   "id": "test300.all_300.time_saved_ci95_lo_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.time_saved_ci95.0",
+   "value": 45.3
+  },
+  {
+   "id": "test300.all_300.time_saved_ci95_hi_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.time_saved_ci95.1",
+   "value": 50.7
+  },
+  {
+   "id": "test300.all_300.stock_accuracy_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.stock_accuracy",
+   "value": 83.0
+  },
+  {
+   "id": "test300.all_300.router_accuracy_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.router_accuracy",
+   "value": 83.0
+  },
+  {
+   "id": "test300.all_300.acc_diff_pp",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.acc_diff_pp",
+   "value": 0.0,
+   "note": "router - stock, paired"
+  },
+  {
+   "id": "test300.all_300.acc_diff_ci95_lo_pp",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.acc_diff_ci95_pp.0",
+   "value": -2.7
+  },
+  {
+   "id": "test300.all_300.acc_diff_ci95_hi_pp",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.acc_diff_ci95_pp.1",
+   "value": 2.7
+  },
+  {
+   "id": "test300.all_300.acc_diff_lcb95_one_sided_pp",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.acc_diff_lcb95_one_sided_pp",
+   "value": -2.0,
+   "note": "5th percentile of the same bootstrap"
+  },
+  {
+   "id": "test300.all_300.only_router_correct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.only_router_correct",
+   "value": 8
+  },
+  {
+   "id": "test300.all_300.only_stock_correct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.only_stock_correct",
+   "value": 8
+  },
+  {
+   "id": "test300.all_300.mcnemar_p",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.mcnemar_p",
+   "value": 1.0,
+   "note": "exact McNemar"
+  },
+  {
+   "id": "test300.all_300.identical_items",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.identical_outputs",
+   "value": 35
+  },
+  {
+   "id": "test300.all_300.state_mismatch",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.partition_check.state_mismatch",
+   "value": 4
+  },
+  {
+   "id": "test300.all_300.partition_numeric",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.partition_check.verdicts.numeric",
+   "value": 4
+  },
+  {
+   "id": "test300.all_300.outside_valid",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.partition_check.outside_valid",
+   "value": 0
+  },
+  {
+   "id": "test300.all_300.nonfinite_logits",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.nonfinite_logits",
+   "value": 0,
+   "note": "in the divergence replays"
+  },
+  {
+   "id": "test300.all_300.divergence_replays",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.divergence_replays",
+   "value": 265
+  },
+  {
+   "id": "test300.all_300.verdicts.near_tie",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.divergence_verdicts.near_tie",
+   "value": 158
+  },
+  {
+   "id": "test300.all_300.verdicts.ambiguous_tie",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.divergence_verdicts.ambiguous_tie",
+   "value": 103
+  },
+  {
+   "id": "test300.excl_mini_prior_290.n",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.n",
+   "value": 290
+  },
+  {
+   "id": "test300.excl_mini_prior_290.speedup_x",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.speedup",
+   "value": 1.91,
+   "note": "sum stock s / sum router s"
+  },
+  {
+   "id": "test300.excl_mini_prior_290.speedup_ci95_lo_x",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.speedup_ci95.0",
+   "value": 1.82
+  },
+  {
+   "id": "test300.excl_mini_prior_290.speedup_ci95_hi_x",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.speedup_ci95.1",
+   "value": 2.02
+  },
+  {
+   "id": "test300.excl_mini_prior_290.time_saved_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.time_saved",
+   "value": 47.7
+  },
+  {
+   "id": "test300.excl_mini_prior_290.time_saved_ci95_lo_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.time_saved_ci95.0",
+   "value": 44.9
+  },
+  {
+   "id": "test300.excl_mini_prior_290.time_saved_ci95_hi_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.time_saved_ci95.1",
+   "value": 50.5
+  },
+  {
+   "id": "test300.excl_mini_prior_290.stock_accuracy_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.stock_accuracy",
+   "value": 84.5
+  },
+  {
+   "id": "test300.excl_mini_prior_290.router_accuracy_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.router_accuracy",
+   "value": 84.5
+  },
+  {
+   "id": "test300.excl_mini_prior_290.acc_diff_pp",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.acc_diff_pp",
+   "value": 0.0,
+   "note": "router - stock, paired"
+  },
+  {
+   "id": "test300.excl_mini_prior_290.acc_diff_ci95_lo_pp",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.acc_diff_ci95_pp.0",
+   "value": -2.8
+  },
+  {
+   "id": "test300.excl_mini_prior_290.acc_diff_ci95_hi_pp",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.acc_diff_ci95_pp.1",
+   "value": 2.8
+  },
+  {
+   "id": "test300.excl_mini_prior_290.acc_diff_lcb95_one_sided_pp",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.acc_diff_lcb95_one_sided_pp",
+   "value": -2.4,
+   "note": "5th percentile of the same bootstrap"
+  },
+  {
+   "id": "test300.excl_mini_prior_290.only_router_correct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.only_router_correct",
+   "value": 8
+  },
+  {
+   "id": "test300.excl_mini_prior_290.only_stock_correct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.only_stock_correct",
+   "value": 8
+  },
+  {
+   "id": "test300.excl_mini_prior_290.mcnemar_p",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.mcnemar_p",
+   "value": 1.0,
+   "note": "exact McNemar"
+  },
+  {
+   "id": "test300.excl_mini_prior_290.identical_items",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.identical_outputs",
+   "value": 35
+  },
+  {
+   "id": "test300.excl_mini_prior_290.state_mismatch",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.partition_check.state_mismatch",
+   "value": 4
+  },
+  {
+   "id": "test300.excl_mini_prior_290.partition_numeric",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.partition_check.verdicts.numeric",
+   "value": 4
+  },
+  {
+   "id": "test300.excl_mini_prior_290.outside_valid",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.partition_check.outside_valid",
+   "value": 0
+  },
+  {
+   "id": "test300.excl_mini_prior_290.nonfinite_logits",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.nonfinite_logits",
+   "value": 0,
+   "note": "in the divergence replays"
+  },
+  {
+   "id": "test300.excl_mini_prior_290.divergence_replays",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.divergence_replays",
+   "value": 255
+  },
+  {
+   "id": "test300.excl_mini_prior_290.verdicts.near_tie",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.divergence_verdicts.near_tie",
+   "value": 151
+  },
+  {
+   "id": "test300.excl_mini_prior_290.verdicts.ambiguous_tie",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_mini_prior_290.divergence_verdicts.ambiguous_tie",
+   "value": 100
+  },
+  {
+   "id": "test300.excl_any_prior_242.n",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.n",
+   "value": 242
+  },
+  {
+   "id": "test300.excl_any_prior_242.speedup_x",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.speedup",
+   "value": 1.9,
+   "note": "sum stock s / sum router s"
+  },
+  {
+   "id": "test300.excl_any_prior_242.speedup_ci95_lo_x",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.speedup_ci95.0",
+   "value": 1.8
+  },
+  {
+   "id": "test300.excl_any_prior_242.speedup_ci95_hi_x",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.speedup_ci95.1",
+   "value": 2.0
+  },
+  {
+   "id": "test300.excl_any_prior_242.time_saved_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.time_saved",
+   "value": 47.4
+  },
+  {
+   "id": "test300.excl_any_prior_242.time_saved_ci95_lo_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.time_saved_ci95.0",
+   "value": 44.5
+  },
+  {
+   "id": "test300.excl_any_prior_242.time_saved_ci95_hi_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.time_saved_ci95.1",
+   "value": 50.1
+  },
+  {
+   "id": "test300.excl_any_prior_242.stock_accuracy_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.stock_accuracy",
+   "value": 83.9
+  },
+  {
+   "id": "test300.excl_any_prior_242.router_accuracy_pct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.router_accuracy",
+   "value": 83.1
+  },
+  {
+   "id": "test300.excl_any_prior_242.acc_diff_pp",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.acc_diff_pp",
+   "value": -0.8,
+   "note": "router - stock, paired"
+  },
+  {
+   "id": "test300.excl_any_prior_242.acc_diff_ci95_lo_pp",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.acc_diff_ci95_pp.0",
+   "value": -3.7
+  },
+  {
+   "id": "test300.excl_any_prior_242.acc_diff_ci95_hi_pp",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.acc_diff_ci95_pp.1",
+   "value": 2.1
+  },
+  {
+   "id": "test300.excl_any_prior_242.acc_diff_lcb95_one_sided_pp",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.acc_diff_lcb95_one_sided_pp",
+   "value": -3.3,
+   "note": "5th percentile of the same bootstrap"
+  },
+  {
+   "id": "test300.excl_any_prior_242.only_router_correct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.only_router_correct",
+   "value": 5
+  },
+  {
+   "id": "test300.excl_any_prior_242.only_stock_correct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.only_stock_correct",
+   "value": 7
+  },
+  {
+   "id": "test300.excl_any_prior_242.mcnemar_p",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.mcnemar_p",
+   "value": 0.77,
+   "note": "exact McNemar"
+  },
+  {
+   "id": "test300.excl_any_prior_242.identical_items",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.identical_outputs",
+   "value": 27
+  },
+  {
+   "id": "test300.excl_any_prior_242.state_mismatch",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.partition_check.state_mismatch",
+   "value": 3
+  },
+  {
+   "id": "test300.excl_any_prior_242.partition_numeric",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.partition_check.verdicts.numeric",
+   "value": 3
+  },
+  {
+   "id": "test300.excl_any_prior_242.outside_valid",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.partition_check.outside_valid",
+   "value": 0
+  },
+  {
+   "id": "test300.excl_any_prior_242.nonfinite_logits",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.nonfinite_logits",
+   "value": 0,
+   "note": "in the divergence replays"
+  },
+  {
+   "id": "test300.excl_any_prior_242.divergence_replays",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.divergence_replays",
+   "value": 215
+  },
+  {
+   "id": "test300.excl_any_prior_242.verdicts.near_tie",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.divergence_verdicts.near_tie",
+   "value": 128
+  },
+  {
+   "id": "test300.excl_any_prior_242.verdicts.ambiguous_tie",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "excl_any_prior_242.divergence_verdicts.ambiguous_tie",
+   "value": 84
+  },
+  {
+   "id": "test300.stock_mean_s",
+   "file": "router_v2/test300_v3/analysis_300/analysis.json",
+   "key": "serial_total_sec",
+   "value": 116,
+   "note": "mean wall s per answer"
+  },
+  {
+   "id": "test300.router_mean_s",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.router_sec",
+   "value": 60,
+   "note": "mean wall s per answer"
+  },
+  {
+   "id": "test300.stock_correct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.stock_accuracy",
+   "value": 249,
+   "note": "of 300"
+  },
+  {
+   "id": "test300.router_correct",
+   "file": "router_v2/test300_v3/endpoints/endpoints.json",
+   "key": "all_300.router_accuracy",
+   "value": 249,
+   "note": "of 300"
+  },
+  {
+   "id": "test300.router.tokens_per_round",
+   "file": "router_v2/test300_v3/merged/summary.json",
+   "key": "arms.specp1:12:3:look2x15.mean_tokens_per_round",
+   "value": 3.11
+  },
+  {
+   "id": "test300.router.lookup_round_share_pct",
+   "file": "router_v2/test300_v3/merged/summary.json",
+   "key": "arms.specp1:12:3:look2x15.lookup.share_of_rounds",
+   "value": 39.8
+  },
+  {
+   "id": "test300.router.truncated",
+   "file": "router_v2/test300_v3/analysis_300/analysis.json",
+   "key": "arms.specp1:12:3:look2x15.truncated",
+   "value": 31
+  },
+  {
+   "id": "test300.stock_truncated",
+   "file": "router_v2/test300_v3/analysis_300/analysis.json",
+   "key": "serial_truncated",
+   "value": 33
+  },
+  {
+   "id": "test300.prior_mini",
+   "file": "router_v2/test300_v3/README.md",
+   "quote": "- 10 items (5 IFEval, 3 BFCL, 2 MMLU-Pro): stock Mini and the p2r32 2-loop adapter",
+   "value": "10 items answered by stock Mini before registration"
+  },
+  {
+   "id": "test300.prior_varloop",
+   "file": "router_v2/test300_v3/README.md",
+   "quote": "- 49 items: a different model, thinkingmachines/TML-d24-varloop-research",
+   "value": "49 items answered by TML-d24-varloop-research before registration"
+  },
+  {
+   "id": "test300.registered",
+   "file": "router_v2/test300_v3/README.md",
+   "quote": "test_300 was registered on 2026-12-03 at 05:40:06 UTC (commit f861ae61",
+   "value": "registered 2026-12-03 05:40 UTC"
+  },
+  {
+   "id": "test300.jobs",
+   "file": "router_v2/test300_v3/README.md",
+   "quote": "jobs 3775926–3775931 (6 shards × 50, exit 0), code 06eb2130",
+   "value": "6 x 50, code 06eb2130"
   }
  ]
 }

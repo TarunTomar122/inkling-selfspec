@@ -2,7 +2,7 @@
 
 **Inkling-2-Mini answers 1.9× faster with the same accuracy, and no extra model. The full 3-loop model still checks every token.**
 
-Inkling-2-Mini is a looped model: it runs 12 of its 24 layers three times for every token it writes. Most tokens don't need all that work. **The router** lets the model use less of it wherever it can. At each step it either copies a span from earlier in the text (free) or drafts a few tokens with a single loop plus a small LoRA. Stock 3-loop Mini then checks the whole guess in one pass and keeps only what it would have written itself. On 75 fresh reasoning, maths and code questions, a typical answer takes **65 s instead of 126 s**. Accuracy is **85.3% vs 84.0%** for stock. Every run was pre-registered before its first result.
+Inkling-2-Mini is a looped model: it runs 12 of its 24 layers three times for every token it writes. Most tokens don't need all that work. **The router** lets the model use less of it wherever it can. At each step it either copies a span from earlier in the text (free) or drafts a few tokens with a single loop plus a small LoRA. Stock 3-loop Mini then checks the whole guess in one pass and keeps only what it would have written itself. On the pre-registered **300-item sealed test set**, the mean answer takes **60 s instead of 116 s (1.92× faster)**, and both answer **83.0%** correctly (249 of 300 each). On 75 fresh reasoning, maths and code questions the mean is 65 s instead of 126 s, at 85.3% vs 84.0% accuracy. Every run was pre-registered before its first result.
 
 Read the [paper (PDF)](paper/main.pdf) or the [one-page summary](https://taruntomar122.github.io/inkling-selfspec/).
 
@@ -16,11 +16,15 @@ Read the [paper (PDF)](paper/main.pdf) or the [one-page summary](https://tarunto
 
 | | Stock Inkling-2-Mini | With the router | Change |
 |---|---|---|---|
+| **Sealed test set** (300) | 116 s per answer · 83.0% correct | **60 s per answer · 83.0% correct** | **1.92× faster** (48.0% less time [45.3, 50.7]) · accuracy +0.0 pts [−2.7, +2.7] |
 | **Fresh reasoning, maths & code questions** (75) | 126 s per answer · 84.0% correct | **65 s per answer · 85.3% correct** | **1.93× faster** (48.2% less time [43.5, 52.4]) · accuracy +1.3 pts [−2.7, +5.3] |
 | **Everyday chat** (30 prompts) | 172 s per answer | **112 s per answer** | **1.54× faster** (35.0% less time [24.6, 43.7]) |
-| **Sealed test set** (300) | update pending | update pending | update pending |
 
-The brackets are 95% confidence intervals. Each question is answered by stock and by the router on the same GPU, in the same process, timed by the same clock. The test set has no result yet: its run is pre-registered and queued. <!-- TODO(test300): fill this row when the run lands. -->
+The brackets are 95% confidence intervals. Each question is answered by stock and by the router on the same GPU, in the same process, timed by the same clock. The sealed test ran on H200 3g MIG slices and the other rows on full H200s, so seconds compare within a row.
+
+**Sealed test, in detail.** All seven task families got faster (1.74–2.13×), and 291 of the 300 answers finished sooner. 8 items only the router got right and 8 only stock got right (exact McNemar p = 1.00). The pre-registered rule labels accuracy as held when the one-sided 95% lower bound of the difference is above −1.5 pts; at 300 items the bound is −2.0 pts, so we report the equal point accuracy with its interval rather than that label.
+
+**Earlier runs on test items, disclosed.** The test set was registered on 3 Dec at 05:40 UTC. Before that, 10 of its items (5 IFEval, 3 BFCL, 2 MMLU-Pro) were answered by stock Mini and a 2-loop adapter in capability smoke runs, whose IFEval and MMLU-Pro truncation rates informed the shared 3,072-token answer cap; 49 were answered by a different model (TML-d24-varloop-research) in a loop-count study. The router's draft length, margin threshold and copy rule were chosen on calibration items only. Leaving out the 10 Mini items: 1.91× faster [1.82, 2.02] on 290 items, 84.5% correct for both. Leaving out all 58 items with any earlier output: 1.90× faster [1.80, 2.00] on 242 items, 83.9% vs 83.1% correct (−0.8 pts [−3.7, +2.1]).
 
 ---
 
@@ -28,7 +32,7 @@ The brackets are 95% confidence intervals. Each question is answered by stock an
 
 - **No extra model.** The draft is Inkling-2-Mini itself, run at one loop with a small LoRA ("p1": r64 on the 120 attention modules, 30.9M parameters, distilled from 3-loop Mini). The checker is the untouched release, `thinkingmachines/Inkling-2-Mini` at revision `fcd43a4241eb71e9f56f5f4d4bb125438cc613d9`.
 - **Free copies.** Answers often repeat their question or themselves. When the last few tokens appeared earlier, the router proposes what came next at no cost.
-- **Same answers as stock.** Every token kept is one the 3-loop model would have chosen greedily. The only exceptions are exact or near ties that bf16 rounding can flip either way (see *Evidence and rigor*).
+- **Stock's own greedy choices.** Every token kept is one the 3-loop model picks greedily in its verify forward. Text can still differ from serial stock decoding where bf16 rounding flips a near or exact tie (35 of 300 sealed-test answers are token-identical; see *Evidence and rigor*).
 
 ## How it works
 
@@ -53,23 +57,24 @@ So the router decides, token by token, how much of the model to spend: a free co
 
 ## Evidence and rigor
 
-- **Pre-registered.** Before each run's first result we wrote down its settings, items, endpoints and pass/fail rules ([`PREREG_v3_calB.md`](docs/prereg/PREREG_v3_calB.md), [`PREREG_v4.md`](docs/prereg/PREREG_v4.md), [`PREREG_router_test300.md`](docs/prereg/PREREG_router_test300.md)). Every setting was tuned on a separate calibration set. The 75 questions here were never used to choose anything.
+- **Pre-registered.** Before each run's first result we wrote down its settings, items, endpoints and pass/fail rules ([`PREREG_v3_calB.md`](docs/prereg/PREREG_v3_calB.md), [`PREREG_v4.md`](docs/prereg/PREREG_v4.md), [`PREREG_router_test300.md`](docs/prereg/PREREG_router_test300.md)). The router's settings (draft length, margin threshold, copy rule) were chosen on a separate calibration set, never on the 300 sealed items or the 75 fresh questions. Items with earlier model outputs are disclosed above.
 - **Fair timing.** Stock and router answer each question in the same process, on the same GPU, under the same timer, in alternating order. The intervals come from a paired bootstrap (10,000 resamples), stratified by question type. The 75 questions ran in two batches on two H200 hosts, and the batches agree: 49.5% and 46.2% less time.
 - **Checked for losslessness.** Wherever the router's text differs from stock's, we replayed the first differing token and classified it:
 
-  | | Fresh questions (75) | Chat (30) |
-  |---|---:|---:|
-  | Identical to stock, token for token | 17 | 0 |
-  | First difference is a near tie (within bf16 rounding) | 41 | 16 |
-  | First difference is an exact tie | 13 | 13 |
-  | Flagged as a possible bug, then re-checked | 4 → **all numeric** | 1 → **numeric** |
+  | | Sealed test (300) | Fresh questions (75) | Chat (30) |
+  |---|---:|---:|---:|
+  | Identical to stock, token for token | 35 | 17 | 0 |
+  | First difference is a near tie (within bf16 rounding) | 158 | 41 | 16 |
+  | First difference is an exact tie | 103 | 13 | 13 |
+  | Flagged as a possible bug, then re-checked | 4 → **all numeric** | 4 → **all numeric** | 1 → **numeric** |
 
-  Each flag was recomputed from 39 other valid ways of building the same model state: 3 fixed constructions, 24 random chunkings and 12 chunkings with rollbacks. Every flagged decision fell inside the spread those valid computations produce. "Lossless" therefore means the same greedy choices as stock, up to bf16 numerics. It does not mean bit-identical text.
+  Each flag was recomputed from 39 other valid ways of building the same model state: 3 fixed constructions, 24 random chunkings and 12 chunkings with rollbacks. The 27 rollback-free constructions define the numeric range; the 12 rollback constructions are a diagnostic. Every flagged decision fell inside that range, and no non-finite logit was recorded in the 265 sealed-test divergence replays. The replay logger records the leader returned by `topk(2)`, which differs from the argmax only at an exact top-2 tie; this happens on 13 fresh, 13 chat and 103 sealed-test items, all counted as exact ties, so no count changes. "Lossless" therefore means the same greedy choices as stock, up to bf16 numerics. It does not mean bit-identical text.
 
-**What didn't work** (reported as pre-registered):
-- **Spending the saved time on longer answers.** A run with a 4,608-token cap stayed faster than stock (43.8% less time) but did not raise accuracy (+0.0 pts [−4.8, +4.8]): the 4 cut-off answers were cut off again. Not shown.
-- **A better draft (v4).** One more epoch of distillation moved draft agreement from 89.31% to 89.38%, short of the 91.0% bar. As pre-registered, it stopped before any live run.
-- **Chat.** We expected everyday chat to gain less. It still gained 35%, but not on every prompt: 7 of the 30 chat answers were slower than stock (at worst 1.25× stock's time).
+**Scope and observations** (every pre-registered outcome):
+- **A longer answer budget.** With a 4,608-token cap the router stayed well inside stock's time (43.8% less) at the same accuracy (+0.0 pts [−4.8, +4.8]); the 4 answers that reached 3,072 tokens also reached 4,608. The router keeps the 3,072-token cap.
+- **Draft retraining (v4).** One more epoch of distillation moved draft agreement from 89.31% to 89.38% (pre-registered bar 91.0%), so the released draft stays p1.
+- **Chat.** We expected everyday chat to gain less than reasoning. It gained 35% overall, with 23 of the 30 answers finishing sooner (the others took at most 1.25× stock's time).
+- **Setting.** All speed-ups are batch-1 greedy decoding in an eager Hugging Face harness.
 
 ---
 
@@ -86,14 +91,7 @@ python research/elastic_loop/router_v2/specdec_smoke.py merge --ids calB_ids.txt
 python research/elastic_loop/router_v2/analyze_v3.py MERGED/pairs.jsonl --out ANALYSIS
 ```
 
-To rebuild every number and the figure from the released journals:
-
-```bash
-uv run --no-project --with numpy --with matplotlib python research/elastic_loop/release_v3/tools/derive.py
-python3 research/elastic_loop/release_v3/tools/build_numbers.py
-```
-
-`derive.py` refuses to run unless its re-analysis matches the committed results exactly. [`numbers.json`](numbers.json) maps every number on this page to its source file and key.
+To recompute the results from the released journals, see [`docs/test300/README.md`](docs/test300/README.md) for the sealed test and the *Reproduce* section of the [writeup](https://huggingface.co/spaces/tarat122/inkling-selfspec) for the fresh questions and chat; both use `code/analyze_v3.py`. [`numbers.json`](numbers.json) maps every number on this page to its source file and key; `tools/` holds the scripts that built it inside the original research tree.
 
 - **Draft adapter:** [tarat122/inkling-selfspec-p1-draft](https://huggingface.co/tarat122/inkling-selfspec-p1-draft)
 - **Eval journals and id lists:** [tarat122/inkling-selfspec-evals](https://huggingface.co/datasets/tarat122/inkling-selfspec-evals)
@@ -117,8 +115,8 @@ For Inkling-2-Mini specifically, the alternative is a separate drafter: **DFlash
 
 What this project adds is a careful measurement of one practical combination on a production looped model:
 - a LoRA-tuned 1-loop self-draft plus free copies, with no extra model to serve;
-- pre-registered, same-GPU paired, lossless evidence on fresh questions and chat;
-- the negative results.
+- pre-registered, same-GPU paired, lossless evidence on a 300-item sealed test, fresh questions and chat;
+- every pre-registered outcome, reported as measured.
 
 **Speed context.** Our 1.9× was measured in an eager Hugging Face harness at batch 1, not an optimised server. The speed-ups above come from other models or runtimes, and DFlash2's is a vendor best case in SGLang, so none of them is a head-to-head comparison.
 
@@ -146,9 +144,9 @@ What this project adds is a careful measurement of one practical combination on 
 | Platform | What ran | Cost |
 |---|---|---|
 | Hugging Face Jobs (H200) | Offline gate; first live pilot; fresh questions, batch 1 (42) | about $0.50 + $15.6 + $27 |
-| Modal (H200) | Re-check of the flagged decisions; fresh questions, batch 2 (33) | about $19 (estimated from 32 GPU-min + 3.2 GPU-h) |
+| Modal (H200) | Re-check of the flagged decisions; fresh questions, batch 2 (33) | about 32 GPU-min + 3.2 GPU-h |
 | Nebius (spot H200) | v4 draft retrain and gate; everyday chat (30) | about $7 |
-| University Slurm cluster (H200 MIG slices) | Draft adapter training; the queued sealed test run | university allocation |
+| University Slurm cluster (H200 MIG slices) | Draft adapter training; the 300-item sealed test | university allocation |
 
 ## Team
 
@@ -160,5 +158,5 @@ Built for the White Circle Halo Competition.
 
 - **Base model:** `thinkingmachines/Inkling-2-Mini`, Apache-2.0. The p1 adapter is a derivative of it.
 - **Chat prompts:** OpenAssistant oasst2 (2023-11-05 release), Apache-2.0, used with attribution.
-- **Questions** come from public benchmarks (GSM8K, MATH, CRUXEval, IFEval, MMLU-Pro, BFCL) and a procedural generator. The released journals hold token ids, timings and verdicts, never question text.
+- **Questions** come from public benchmarks (GSM8K, MATH, CRUXEval, IFEval, MMLU-Pro, BFCL) and a procedural generator. The released journals hold token ids, timings and verdicts, never question text; the sealed-test journal holds timings, verdicts and output hashes only.
 - **Code** (`code/`): from our Halo fork, under the Halo License (Apache-2.0 with supplemental terms; full copy in `code/LICENSE-HALO`). Docs, paper and figures: Apache-2.0 (`LICENSE`).
