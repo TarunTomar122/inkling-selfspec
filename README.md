@@ -1,29 +1,29 @@
 # inkling-selfspec
 
-**Inkling-2-Mini: 1.9× faster at exact accuracy across 435 paired items — and up to 2.3× with a $10.56 Halo KV Bridge that solves cross-loop memory collapse, with zero extra draft model.**
+**Inkling-2-Mini runs 1.9× faster at the same accuracy across 435 paired items, and up to 2.3× faster with a $10.56 Halo KV Bridge that fixes cross-loop memory collapse, with no separate draft model.**
 
-Inkling-2-Mini is a 26.4B looped MoE: 24 physical layers whose middle 12 layers run **three times per token** (48 effective layers). Using **two custom distillation trainers in Halo** (`PassDistillationTrainer` and `KVBridgeDistillationTrainer`), we unlock the looped architecture step by step:
+Inkling-2-Mini is a 26.4B looped MoE: 24 physical layers whose middle 12 layers run three times per token (48 effective layers). I built two custom distillation trainers in Halo (`PassDistillationTrainer` and `KVBridgeDistillationTrainer`) so the model can speed itself up without loading an external draft model:
 
-| Stage | What we built | Speedup vs stock | Accuracy | Key insight |
+| Stage | What we built | Speedup vs stock | Accuracy | What we learned |
 |---|---|---:|---:|---|
-| **1. Exact self-spec (`v3`)** | `PassDistillationTrainer` (30.9M 1-loop LoRA `p1` + free copies) | **1.92×–1.96×** | **Dead-even across 435 paired items** (249/300, 64/75, 53/60) | Loop 1 already predicts 89.3% of stock tokens; 3-loop Mini verifies batches losslessly |
-| **2. Loop-memory discovery** | Causal KV ablations (`KV_COPY_ALL`, `KV_MASK_ALL`) | — | **92% → 22%** (copy) · **0%** (masked) | Skipping Loops 2–3 naively breaks because Loops 2–3 collapse when fed Loop 1's raw KV |
-| **3. Halo KV Bridge** | `KVBridgeDistillationTrainer` (6.3M rank-64 map, $10.56 Modal) | — | **22% → 84%** (42/50; **89% of collapse closed**) | A tiny frozen-trunk map translates Loop-1 K/V directly into Loop-2/3 K/V |
-| **4. Skip-verify + Bridge** | `BridgeSkipBackend` (drops 3-loop catch-up on ~62–65% tokens) | **2.00× (v2) · 2.26× (v1)** | **46/50 exact tie (v2)** · **45/50 (v1)** | Eliminates 3-loop KV catch-up on accepted 1-loop tokens with zero extra draft model |
+| **1. Exact self-spec (`v3`)** | `PassDistillationTrainer` (30.9M 1-loop LoRA `p1` + free copies) | **1.92×–1.96×** | **Same accuracy across 435 paired items** (249/300, 64/75, 53/60) | Loop 1 already predicts 89.3% of stock tokens, and 3-loop Mini verifies batches cleanly |
+| **2. Loop-memory ablation** | Causal KV tests (`KV_COPY_ALL`, `KV_MASK_ALL`) | — | **92% → 22%** (copy), **0%** (masked) | Skipping loops 2 and 3 naively fails because loops 2 and 3 break on loop 1's raw KV cache |
+| **3. Halo KV Bridge** | `KVBridgeDistillationTrainer` (6.3M rank-64 map, $10.56 Modal) | — | **22% → 84%** (42/50, **89% recovered**) | A small frozen-trunk map translates loop-1 K/V into loop-2/3 K/V |
+| **4. Skip-verify + Bridge** | `BridgeSkipBackend` (drops 3-loop catch-up on 62–65% of tokens) | **2.00× (v2), 2.26× (v1)** | **46/50 tie with stock (v2)**, **45/50 (v1)** | Removes 3-loop KV catch-up on accepted 1-loop tokens without an external draft model |
 
-Read the [paper (PDF)](paper/main.pdf) or the [interactive Hugging Face Space](https://huggingface.co/spaces/tarat122/inkling-selfspec).
+Read the [paper (PDF)](paper/main.pdf) or try the [interactive Hugging Face Space](https://huggingface.co/spaces/tarat122/inkling-selfspec).
 
 ![Stock Inkling-2-Mini 126 s per answer vs 65 s with the router: 1.9× faster, 84.0% vs 85.3% correct](paper/figs/fig_bars.png)
 
 ---
 
-## Why this matters vs bundled DSpark & concurrent LoopMax
+## How this compares to bundled DSpark and LoopMax
 
-| Approach | Extra draft weights | Training cost | What it cuts | Key takeaway |
+| Approach | Extra draft weights | Training cost | What it cuts | Takeaway |
 |---|---|---|---|---|
-| **Bundled DSpark (`mtp.safetensors`)** | ~636 MB separate drafter | Pre-trained by model lab | Number of 3-loop passes (still runs all 3 loops per verify) | Strong external drafter (~2.54× in our 4-item HF probe; ~2.67×+ in vLLM), orthogonal to depth-skipping |
-| **Concurrent LoopMax (`arXiv:2612.11533`, Dec 7, 2026)** | 403M–892M trainable params | 1.4M chats on 8× H200s (1.4B–3.5B models) | Parallel block drafting reading final-loop KV | Shows shallow drafters gain +16–30% from deep KV; we prove the causal mirror image on a 26.4B MoE |
-| **inkling-selfspec + Halo KV Bridge (ours)** | **Zero extra model** (30.9M LoRA + 6.3M bridge) | **$10.56 Modal** for KV Bridge + 1,237 traces for `p1` | **Both** 3-loop pass count (`v3`) **and** loop depth itself (KV Bridge) | **1.92×–1.96× exact across 435 items** + **2.00×–2.26×** with KV Bridge + orthogonal to external drafters |
+| **Bundled DSpark (`mtp.safetensors`)** | ~636 MB separate drafter | Pre-trained by model lab | Number of 3-loop passes (still runs all 3 loops per verify) | Strong external drafter (~2.54× in our 4-item HF probe, ~2.67×+ in vLLM), orthogonal to depth-skipping |
+| **LoopMax (`arXiv:2612.11533`, Dec 7, 2026)** | 403M–892M trainable params | 1.4M chats on 8× H200s (1.4B–3.5B models) | Parallel block drafting reading final-loop KV | Shows shallow drafters gain 16–30% from deep KV; we test the causal mirror image on a 26.4B MoE |
+| **inkling-selfspec + Halo KV Bridge (ours)** | **No extra model** (30.9M LoRA + 6.3M bridge) | **$10.56 Modal** for KV Bridge + 1,237 traces for `p1` | **Both** 3-loop pass count (`v3`) **and** loop depth itself (KV Bridge) | **1.92×–1.96× exact across 435 items**, **2.00×–2.26×** with KV Bridge, and orthogonal to external drafters |
 
 ---
 
@@ -39,16 +39,16 @@ Read the [paper (PDF)](paper/main.pdf) or the [interactive Hugging Face Space](h
 | **Everyday chat (30 oasst2)** | 172 s · 90.0% valid | **112 s · 90.0% valid** | **1.54× faster** (35.0% less `[24.6, 43.7]`) |
 | **Reproduce smoke (`REPEATS=3`, Modal H200)** | 207.8 s mean · 6/6 × 3 | **113.9 s mean · 6/6 × 3** | **1.81× / 1.83× / 1.84×** (45.2% mean saved) |
 
-All seven task families sped up on `test_300` (1.74×–2.13×), 291/300 faster, McNemar *p* = 1.00; all 9 flagged divergences across 405 H200 items passed a 39-construction partition check as bf16 numeric. Excluding 10 items with pre-registration Mini smoke outputs gives **1.91×** `[1.82, 2.02]` (84.5% each, 290 items); excluding all 58 items with any pre-registration output gives **1.90×** `[1.80, 2.00]` (83.9% vs 83.1%, 242 items).
+All seven task families sped up on `test_300` (1.74× to 2.13×), with 291/300 finishing sooner (McNemar *p* = 1.00). All 9 flagged divergences across 405 H200 items passed a 39-construction partition check as bf16 numeric. Excluding 10 items with pre-registration Mini smoke outputs gives **1.91×** `[1.82, 2.02]` (84.5% each, 290 items); excluding all 58 items with any pre-registration output gives **1.90×** `[1.80, 2.00]` (83.9% vs 83.1%, 242 items).
 
-### 2. Loop memory discovery & Halo KV Bridge (A6000 pairs, 0 non-finite)
+### 2. Loop memory ablations & Halo KV Bridge (A6000 pairs, 0 non-finite)
 
 | Experiment | Stock | Comparison arm | Halo KV Bridge | Outcome |
 |---|---:|---:|---:|---|
-| **100% KV replacement (50 items)** | 46/50 (92%) | Raw Loop-1 copy: **11/50 (22%)** | **v2: 42/50 (84%)** · v1: 41/50 (82%) | **+62 pp over copy; 89% closed** (63/75 pooled across 75 items vs 68/75 stock) |
+| **100% KV replacement (50 items)** | 46/50 (92%) | Raw Loop-1 copy: **11/50 (22%)** | **v2: 42/50 (84%)**, v1: 41/50 (82%) | **+62 pp over copy; 89% recovered** (63/75 pooled across 75 items vs 68/75 stock) |
 | **Skip-verify + Bridge v2 (50 items)** | 46/50 (1.00×) | Plain skip-verify: 45/50 (1.94×) | **46/50 (2.00×)** | **Exact tie with stock on both sets (22/25 + 24/25) at 2.00×** |
 | **Skip-verify + Bridge v1 (50 items)** | 46/50 (1.00×) | Plain skip-verify: 45/50 (1.92×) | **45/50 (2.26×)** | **15% faster than plain skip-verify at equal accuracy** (12% fewer tokens) |
-| **Opt-in plain skip-verify (60 `cal-B`)** | 53/60 (1.00×) | `v3`: 53/60 (1.96×) | Skip T=1.96: 51/60 (**2.23×**) | Faster opt-in dial (−3.3 pp); `v3` stays the exact-accuracy headline |
+| **Opt-in plain skip-verify (60 `cal-B`)** | 53/60 (1.00×) | `v3`: 53/60 (1.96×) | Skip T=1.96: 51/60 (**2.23×**) | Faster opt-in setting (−3.3 pp); `v3` stays the exact-accuracy headline |
 
 ---
 
