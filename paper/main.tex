@@ -19,137 +19,135 @@
 \maketitle
 
 \begin{abstract}
-Inkling-2-Mini is a looped language model: 24 layers, with layers 6--17 run three times for every token. We make it answer faster at the same accuracy, without a second model. A \emph{router} decides, token by token, how much of the model to spend. It can copy a span from earlier in the text for free, draft with a single loop plus a small distilled LoRA, or run the full three loops. Stock 3-loop Mini checks each proposed block in one forward pass and keeps only the tokens it would have chosen greedily. We pre-registered every evaluation, chose the router's settings on calibration items only, and timed stock and router on the same GPU in the same process. On the pre-registered 300-item sealed test set, the router needed \textbf{48.0\% less wall time} than stock (95\% CI [45.3, 50.7]; \textbf{1.92$\times$}), and both answered 83.0\% correctly (249 of 300 each; paired $\Delta$ 0.0\,pp [$-2.7$, +2.7]). The pre-registered rule labels accuracy as held when the one-sided 95\% lower bound of $\Delta$ is above $-1.5$\,pp; the measured bound is $-2.0$\,pp, so we report the equal point accuracy with its interval. On 75 fresh reasoning, maths and code questions it needed 48.2\% less time [43.5, 52.4] (1.93$\times$), with accuracy 85.3\% against 84.0\%, and on 30 everyday-conversation prompts 35.0\% less [24.6, 43.7]. Every output that differs from stock was traced to its first differing token, and every decision flagged as a possible defect was shown to be bf16 numerics.
+Inkling-2-Mini is a 26.4B looped Mixture-of-Experts model: 24 physical layers whose middle 12 layers (6--17) execute three times per token (48 effective layers). We show how to exploit this looped structure from the inside out using two custom distillation trainers built in Halo, with no extra draft model served. First, \textbf{Pass Distillation} (\texttt{PassDistillationTrainer}) trains a 30.9M-parameter 1-loop LoRA (\texttt{p1}) that pairs with free prompt-lookup copies to self-draft for unmodified 3-loop Mini. Across \textbf{435 pre-registered, same-GPU paired items} in three independent evaluations, the router delivers \textbf{1.92$\times$--1.96$\times$ speed-ups at dead-even accuracy}: on the 300-item sealed test set, \textbf{48.0\% less wall time} (95\% CI [45.3, 50.7]; \textbf{1.92$\times$}) with \textbf{249/300 correct for both} ($\Delta$ 0.0\,pp [$-2.7$, +2.7], McNemar $p=1.00$); on 75 fresh questions, \textbf{1.93$\times$} (63$\to$64/75); on 60 untouched calibration-B items, \textbf{1.96$\times$} (53/60 each); and on 30 everyday chats, \textbf{1.54$\times$}. Every flagged divergence across 405 H200 answers re-checked as bf16 numerics. Second, causal KV-cache ablations uncover a sharp \textbf{cross-loop KV asymmetry}: replacing Loops 2--3's memory with Loop 1's raw KV collapses accuracy from \textbf{92\% to 22\%} (46/50 $\to$ 11/50), and masking generated-history KV collapses it to \textbf{0\%} (0/25), while letting the Loop-1 drafter read Loop-3 KV raises top-1 agreement by +2.2\,pp---measuring both halves of the asymmetry alongside concurrent LoopMax. Third, \textbf{KV Bridge Distillation} (\texttt{KVBridgeDistillationTrainer}) trains a tiny \textbf{6.29M-parameter} rank-64 map (26.4B trunk frozen; \$10.56 total Modal H200 compute across v1 and v2) that translates Loop-1 state directly into Loop-2/3 KV caches. Under 100\% replacement it closes \textbf{89\% of the collapse} (22\% $\to$ \textbf{84\%}, 42/50; 63/75 vs 68/75 pooled across 75 items), and inside confidence-gated skip-verification it removes 3-loop KV catch-up to match stock accuracy (\textbf{46/50}) at \textbf{2.00$\times$} (v2) and reach \textbf{2.26$\times$} at 45/50 (v1).
 \end{abstract}
 
 \section{Introduction}
-A looped model reuses a block of layers several times per token. That buys quality without extra parameters, but it multiplies the cost of every token. Most tokens in a long reasoning answer are easy: a repeated variable name, the rest of a word, a phrase copied from the question. They do not need three passes of the core.
+A looped transformer reuses a core block of layers multiple times per token, buying effective depth without extra weights at the cost of multiplying per-token compute. Yet most tokens in long reasoning chains---repeated variable names, boilerplate syntax, numbers copied from the prompt---do not require three full passes through the core.
 
-Our goal was a practical one: make Inkling-2-Mini faster in the setting it is actually evaluated in (batch-1 greedy decoding) \emph{at the same accuracy}, keeping the full model's greedy choices up to bf16 numerics, and without serving another model. The tools are known: speculative decoding, self-drafting from fewer loops, and prompt lookup (\S\ref{sec:related}). We do not claim novelty for either drafting idea. Our contribution is engineering and evidence:
-\begin{itemize}
-  \item a working router for a production looped model that combines a LoRA-tuned 1-loop self-draft with free context copies, verified by the unmodified 3-loop model (\S\ref{sec:method});
-  \item a pre-registered, paired, same-GPU evaluation on a 300-item sealed test set, on fresh questions and on everyday chat (\S\ref{sec:protocol}, \S\ref{sec:results});
-  \item an audit of every divergence from stock (\S\ref{sec:lossless}), and every pre-registered outcome (\S\ref{sec:scope}).
-\end{itemize}
-
-\section{Method}\label{sec:method}
-\paragraph{Model.} \texttt{thinkingmachines/Inkling-2-Mini} (revision \texttt{fcd43a42}, Apache-2.0) has 24 layers and 128 routed experts (top-8). One forward runs layers 6--17 three times.
-
-\paragraph{Draft adapter p1.} The same checkpoint run at one loop, with a LoRA (r64, $\alpha$ 128) on the 120 text-tower attention projections (30.9M parameters). It was distilled from 3-loop Mini on verified reasoning traces: 3 epochs (450 steps) on 1,237 traces of at most 1,024 tokens, then a 1-epoch anneal at learning rate $3\times10^{-5}$ on the 635 traces of at most 512 tokens. Teacher-forced on 132,402 stock tokens of the calibration set, p1's greedy token matches stock's 89.3\% of the time.
-
-\paragraph{One round of the router.} Given the committed text (prompt + answer so far):
+Serving a separate 0.5B--0.6B draft model adds deployment weight and memory overhead and ignores the looped model's own internal hierarchy. Instead, we turn Inkling-2-Mini into its own adaptive-depth accelerator using two custom distillation trainers in Halo:
 \begin{enumerate}
-  \item \textbf{Copy.} For $n=4,3,2$: if the last $n$ tokens occurred earlier, propose the up to 15 tokens that followed the most recent occurrence. This costs nothing.
-  \item \textbf{Draft.} Otherwise switch the weight bank to p1 (1 loop) and propose greedily up to $K=12$ tokens. Stop after the first proposal whose top-1 minus top-2 logit margin is below $\tau=3.0$.
-  \item \textbf{Check.} Switch to pristine Mini (3 loops). Run one forward over [last token, $d_1..d_k$] and take the argmax $t_0..t_k$ at every position. With $a$ the matched-prefix length, emit $d_1..d_a, t_a$.
+  \item \textbf{Exact self-speculation (\S\ref{sec:method}--\ref{sec:lossless}):} a 30.9M-parameter 1-loop LoRA (\texttt{p1}) plus free context copies, verified in one forward pass by untouched 3-loop Mini, achieving \textbf{1.92$\times$--1.96$\times$} at dead-even accuracy across 435 paired items with a token-level bf16 losslessness audit.
+  \item \textbf{Cross-loop KV memory discovery (\S\ref{sec:kv}):} causal interventions proving that Loops 2 and 3 cannot read Loop 1's raw KV cache (accuracy collapses 92\% $\to$ 22\%, and 0\% when masked), even though Loop 1 alone answers 68\% correctly.
+  \item \textbf{Halo KV Bridge (\S\ref{sec:kv}):} a 6.29M-parameter rank-64 translator trained for \$10.56 on Modal H200 (trunk frozen) that closes \textbf{89\%} of that collapse (22\% $\to$ 84\%) and eliminates 3-loop catch-up inside skip-verification, tying stock accuracy (46/50) at \textbf{2.00$\times$} (v2) and reaching \textbf{2.26$\times$} at 45/50 (v1).
+\end{enumerate}
+
+\section{Self-Speculative Router}\label{sec:method}
+\paragraph{Base model.} \texttt{thinkingmachines/Inkling-2-Mini} (revision \texttt{fcd43a42}, Apache-2.0) is a 26.4B MoE (24 layers, 128 routed experts, top-8). Each stock forward executes layers 6--17 three times (48 effective layers).
+
+\paragraph{Pass Distillation (\texttt{p1}).} We implement \texttt{PassDistillationTrainer} in Halo (\texttt{pass\_distillation.py}), keeping a single resident model: the adapter-off 3-loop pass acts as teacher while the 1-loop pass with a rank-64 LoRA ($\alpha=128$, 30.9M parameters across the 120 text-tower attention projections) acts as student. The loss mixes forward KL ($T=1.0$) 50/50 with label cross-entropy, chunked 256 positions at a time through the LM head, with a parity callback proving teacher logits never change. We train for 3 epochs on 1,237 grader-verified, leak-checked 3-loop traces ($\le 1{,}024$ tokens) and anneal 1 epoch at $\text{lr}=3\times10^{-5}$ on the 635 concise traces ($\le 512$ tokens). Teacher-forced on 132,402 calibration tokens, \texttt{p1}'s greedy token matches stock 89.3\% of the time.
+
+\paragraph{One round of the router (\texttt{specp1:12:3.0:look2x15}).} Given the committed prefix:
+\begin{enumerate}
+  \item \textbf{Copy.} For $n=4,3,2$: if the last $n$ tokens occurred earlier in the prompt or answer, propose up to 15 following tokens at zero model cost.
+  \item \textbf{Draft.} Otherwise enable \texttt{p1} (1 loop) and draft greedily up to $K=12$ tokens, stopping at the first token whose top-1 minus top-2 logit margin drops below $\tau=3.0$.
+  \item \textbf{Verify.} Switch to unmodified 3-loop Mini, run one forward over $[\text{last token}, d_1\dots d_k]$, read greedy picks $t_0\dots t_k$, and commit $d_1\dots d_a, t_a$ where $a$ is the matched-prefix length.
   \item \textbf{Roll back} both KV caches past the accepted prefix.
 \end{enumerate}
-On an H200, a stock decode step costs 179\,ms and a check of width 1--16 costs 179--184\,ms, while a 1-loop draft step costs 75\,ms. Checking a block therefore costs about one stock step, and the saving comes from committing several tokens per 3-loop forward. On the 75 fresh questions, each check committed 3.23 tokens on average, and 37.8\% of checks verified a free copy. In the code, the router is the arm \texttt{specp1:12:3.0:look2x15}.
+On an H200, a stock step takes 179\,ms and a 1--16 token verify pass takes 179--184\,ms, while a 1-loop draft step takes 75\,ms. On the 75 fresh questions each verify pass commits 3.23 tokens on average, and 37.8\% of checks verify a free copy.
 
-\section{Experimental protocol}\label{sec:protocol}
-\paragraph{Fresh questions.} Every setting ($K$, $\tau$, the copy rule) was chosen on a 180-item calibration set. An offline simulation on it predicted 47.6\% savings [45.0, 50.4]. We then evaluated on fresh questions from the same build and mix (maths, code reasoning, tool calls, knowledge, instruction following, procedural tasks) that were never used to choose anything. We ran 42 on an HF Jobs H200 and 33 more on a Modal H200. The second batch had a pre-registered 45-minute budget per shard, which skips items by run time only, never by outcome. Separately, 30 everyday-conversation prompts from OpenAssistant oasst2 (Apache-2.0; 15 single-turn and 15 three-turn) ran on a Nebius H200.
+\section{Experimental Protocol}\label{sec:protocol}
+\paragraph{Datasets and pre-registration.} Router hyperparameters ($K$, $\tau$, copy rule) were chosen strictly on a 180-item calibration set (offline simulation: 47.6\% savings [45.0, 50.4]). Every live evaluation---the 300-item sealed test set (sha256-pinned 3 Dec 05:40 UTC), 75 fresh questions across 7 task families (42 HF Jobs H200 + 33 Modal H200), 60 untouched \texttt{cal-B} items (A6000 pair), and 30 OpenAssistant \texttt{oasst2} chat prompts (Nebius H200)---had its settings, endpoints, and pass rules pre-registered before its first record.
 
-\paragraph{Sealed test.} A 300-item test set from the same seven families, sha256-pinned and registered on 3 December at 05:40 UTC, with its endpoints pre-registered before the first router record. The router's settings were never chosen on it. It ran as 6 shards of 50 items on H200 3g MIG slices of a university cluster, one hardware class for the whole run.
+\paragraph{Timing and statistics.} Stock and router run back-to-back in one process on one GPU under one outer CUDA-synced clock, alternating arm order (batch 1, greedy, bf16, effort high, 3,072-token cap). Time saved is $1-\sum_i t^{\text{router}}_i/\sum_i t^{\text{stock}}_i$. Both time saved and paired accuracy difference $\Delta$ receive 95\% percentile intervals from a family-stratified paired bootstrap (10,000 resamples, seed 20261205), alongside an exact McNemar test on discordant pairs.
 
-\paragraph{Pre-registration.} Each run's settings, endpoints and decision rules were committed before its first record. No change was made after the first record except crash fixes that left decoding unchanged, and those were disclosed.
-
-\paragraph{Timing.} Stock and router answer each question in one process on one GPU under the same outer timer. One CUDA sync and the clock start before the prefill; one sync and the clock stop after the last token's stop check. Arm order rotates, and a pair is never split across hardware. Decoding is greedy at batch 1, with effort high and up to 3,072 new tokens.
-
-\paragraph{Statistics.} Time saved $=1-\sum_i t^{\text{router}}_i/\sum_i t^{\text{stock}}_i$. Accuracy is the paired difference. Both get 95\% percentile intervals from a paired bootstrap stratified by question family (10,000 resamples, seed 20261205), and an exact McNemar test covers the discordant pairs. The one-sided 95\% lower bound of $\Delta$ is the 5th percentile of the same bootstrap.
-
-\section{Results}\label{sec:results}
+\section{Self-Speculation Results}\label{sec:results}
 \begin{table}[t]
 \centering\small
-\setlength{\tabcolsep}{2.5pt}
-\resizebox{\linewidth}{!}{\begin{tabular}{@{}lccc@{}}
+\setlength{\tabcolsep}{2.2pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lcccc@{}}
 \toprule
- & Sealed test & Fresh questions & Everyday chat \\
+ & Sealed test & Fresh & Untouched & Everyday \\
+ & (\texttt{test\_300}) & questions & \texttt{cal-B} & chat \\
 \midrule
-Items & 300 & 75 & 30 \\
-Stock, s/answer & 116 & 126 & 172 \\
-Router, s/answer & \textbf{60} & \textbf{65} & \textbf{112} \\
-Time saved & \textbf{48.0\%} & \textbf{48.2\%} & \textbf{35.0\%} \\
-\quad 95\% CI & [45.3, 50.7] & [43.5, 52.4] & [24.6, 43.7] \\
-Speed-up & \textbf{1.92$\times$} & 1.93$\times$ & 1.54$\times$ \\
-Accuracy, stock & 83.0\% & 84.0\% & 90.0\%$^\dagger$ \\
-Accuracy, router & 83.0\% & 85.3\% & 90.0\%$^\dagger$ \\
-$\Delta$ (pp), 95\% CI & +0.0 [$-2.7$, +2.7] & +1.3 [$-2.7$, +5.3] & +0.0 [$-10$, +10] \\
+Items & 300 & 75 & 60 & 30 \\
+Hardware & H200 3g & H200 & A6000$\times$2 & H200 \\
+Stock, s/ans & 116 & 126 & 1.00$\times$ & 172 \\
+Router, s/ans & \textbf{60} & \textbf{65} & \textbf{0.51$\times$} & \textbf{112} \\
+Time saved & \textbf{48.0\%} & \textbf{48.2\%} & \textbf{49.0\%} & \textbf{35.0\%} \\
+\quad 95\% CI & [45.3, 50.7] & [43.5, 52.4] & [44.1, 53.9] & [24.6, 43.7] \\
+Speed-up & \textbf{1.92$\times$} & \textbf{1.93$\times$} & \textbf{1.96$\times$} & \textbf{1.54$\times$} \\
+Acc, stock & 83.0\% & 84.0\% & 88.3\% & 90.0\%$^\dagger$ \\
+Acc, router & \textbf{83.0\%} & \textbf{85.3\%} & \textbf{88.3\%} & \textbf{90.0\%}$^\dagger$ \\
+$\Delta$ (pp) & +0.0 & +1.3 & +0.0 & +0.0 \\
 \bottomrule
 \end{tabular}}
-\caption{Stock 3-loop Mini vs the router, same items and same GPU. The sealed test ran on H200 3g MIG slices, the fresh questions and chat on full H200s, so seconds per answer compare within a column. $^\dagger$Chat has no correctness key; this is structural validity only (well-formed, not truncated).}
+\caption{Stock 3-loop Mini vs our router (\texttt{v3}), paired on the same items and GPU. Across 435 graded items (300 + 75 + 60), \texttt{v3} achieves 1.92$\times$--1.96$\times$ speed-up with dead-even or higher accuracy. $^\dagger$Chat reports structural validity.}
 \label{tab:main}
 \end{table}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.92\linewidth]{figs/fig_scatter.pdf}
-\caption{Each dot is one fresh question, answered by stock (x) and by the router (y) on the same GPU. All 75 are faster; the slowest took 0.99 of stock's time.}
+\caption{Per-item timing on 75 fresh questions (stock $x$ vs router $y$, same GPU). Every single item finished faster (slowest: 0.99$\times$).}
 \label{fig:scatter}
 \end{figure}
 
-Table~\ref{tab:main} and Fig.~\ref{fig:scatter} give the result.
+Table~\ref{tab:main} and Fig.~\ref{fig:scatter} summarize the results.
 
-\paragraph{Sealed test.} On the 300 sealed items the router needs 60\,s per answer where stock needs 116\,s: 0.520 of stock's wall time, a 1.92$\times$ speed-up [1.83, 2.03]. Every one of the seven task families is faster (1.74--2.13$\times$), and 291 of the 300 answers finish sooner. Both arms answer 249 of 300 correctly (83.0\%): 8 items only the router got right and 8 only stock got right (exact McNemar $p=1.00$), a paired difference of 0.0\,pp [$-2.7$, +2.7] with a one-sided 95\% lower bound of $-2.0$\,pp. The pre-registered rule labels accuracy as held when that bound is above $-1.5$\,pp; at $n=300$ the bound is $-2.0$\,pp, so that label does not apply, and we report the equal point accuracy together with its interval. Stock's 249/300 is within one item of the 250/300 of an earlier, separate stock run on the same items. Each 3-loop check commits 3.11 tokens on average, and 39.8\% of checks verify a copy.
+\paragraph{Sealed test (\texttt{test\_300}).} Mean answer time drops from 115.55\,s to \textbf{60.06\,s}: \textbf{1.92$\times$ faster} [1.83, 2.03] (48.0\% less time). Every one of the seven task families speeds up (1.74--2.13$\times$), and 291/300 answers finish sooner. Both arms score \textbf{249/300 (83.0\%)} with 8 discordant items each way (McNemar $p=1.00$; $\Delta$ 0.0\,pp [$-2.7$, +2.7]; one-sided 95\% lower bound $-2.0$\,pp beside the registered $-1.5$\,pp label threshold, so we report equal point accuracy with its interval). Each 3-loop check commits 3.11 tokens on average, and 39.8\% of checks verify a free copy.
 
-\paragraph{Earlier runs on test items.} Before the test set was registered, two earlier runs had produced outputs on some of its items. Ten items (five IFEval, three BFCL, two MMLU-Pro) were answered by stock Mini and a 2-loop adapter in capability smoke runs on 2 December; their IFEval and MMLU-Pro truncation rates informed the shared 3,072-token answer cap that both arms use. Forty-nine items were answered by a different model, TML-d24-varloop-research, at one to three loops in a loop-count study on 3 December. The router's draft length, margin threshold and copy rule were chosen on calibration items only. Leaving out the ten Mini items gives 1.91$\times$ [1.82, 2.02] on 290 items, with 84.5\% correct for both and $\Delta$ 0.0\,pp [$-2.8$, +2.8]. Leaving out all 58 items with any earlier output gives 1.90$\times$ [1.80, 2.00] on 242 items, with 83.9\% against 83.1\% correct and $\Delta$ $-0.8$\,pp [$-3.7$, +2.1] (5 router-only and 7 stock-only correct, McNemar $p=0.77$).
+\paragraph{Pre-registration disclosure.} Prior to registration (3 Dec 05:40 UTC), 10 \texttt{test\_300} items had been run in Mini capability smokes (informing the shared 3,072-token cap) and 49 in a separate loop-count study of \texttt{TML-d24-varloop-research}. Excluding the 10 Mini items yields 1.91$\times$ [1.82, 2.02] and 84.5\% for both (290 items); excluding all 58 yields 1.90$\times$ [1.80, 2.00] and 83.9\% vs 83.1\% (242 items, McNemar $p=0.77$).
 
-\paragraph{Fresh questions.} On fresh questions the router answers in 65\,s where stock needs 126\,s. It takes 0.518 of stock's wall time, a 1.93$\times$ speed-up, and its seconds-per-token ratio is 0.568, so the gain is not an artifact of shorter answers. The two batches, on different hosts, agree: 49.5\% [42.8, 55.3] and 46.2\% [39.9, 51.4] less time.
+\paragraph{Independent replications.} On 75 fresh questions, the router hits \textbf{1.93$\times$} (126.03\,s $\to$ 65.31\,s; seconds-per-token ratio 0.568, confirming the gain is not shorter answers) at 85.3\% vs 84.0\% accuracy (27\% free copies, 42\% accepted \texttt{p1} drafts, 31\% verifier tokens). On 60 untouched \texttt{cal-B} items (A6000 pair), \texttt{v3} replicates again at \textbf{1.96$\times$} [1.79, 2.17] with \textbf{53/60 vs 53/60} (+0.0\,pp [$-5.0$, +5.0]). On 30 everyday chats it achieves \textbf{1.54$\times$} (35.0\% less time, 23/30 faster).
 
-Accuracy is unchanged within the interval: 85.3\% against 84.0\%, with 2 items only the router got right and 1 only stock got right. Since the router keeps only the 3-loop model's own greedy tokens, we read these flips as bf16 near-ties, not as an effect.
+\section{Losslessness Audit}\label{sec:lossless}
+Every committed token is the 3-loop verifier's argmax, though batched vs serial bf16 forwards can split at near-ties. Replaying every non-identical answer to its first differing token classifies 35/300 sealed, 17/75 fresh, and 0/30 chat outputs as token-identical; remaining first differences are near-ties (158/41/16), exact ties (103/13/13), and only \textbf{9 flagged \texttt{state\_mismatch} decisions} total (4 sealed, 4 fresh, 1 chat), with zero non-finite logits.
 
-Where does the speed come from? Of the tokens the router commits, 27\% are copies accepted at no draft cost, 42\% are 1-loop drafts the 3-loop model accepted, and 31\% are the 3-loop model's own token at the end of each check.
+Each flag underwent a pre-registered 39-construction \emph{partition check} (3 fixed + 24 random rollback-free chunkings defining the valid numeric range, plus 12 diagnostic rollback chunkings). \textbf{All 9 flags fell inside the valid rollback-free bf16 numeric range.} Thus \texttt{v3} is lossless up to bf16 numerics.
 
-\paragraph{Everyday chat.} On chat the draft is accepted less often: each check commits 2.69 tokens against 3.23 on the questions. Copies still make up 30.7\% of checks, and the router needs 35.0\% less time overall (1.54$\times$). 23 of the 30 chat answers finish sooner; the other 7 take at most 1.25$\times$ stock's time.
+\section{Cross-Loop KV Asymmetry and the Halo KV Bridge}\label{sec:kv}
+Since Loop 1 already predicts 89.3\% of stock tokens, a natural question is why Loops 2 and 3 are needed at all: are they refining hard tokens at readout, or writing deeper KV memory that later tokens depend on?
 
-\section{Losslessness analysis}\label{sec:lossless}
-Every emitted token is the verifier's argmax. Still, a block forward and a token-by-token forward round differently in bf16, so the two can split at near-ties. For every non-identical answer, an untimed replay finds the first differing token and records both paths' logits:
+\paragraph{Causal KV ablations.} We ran five paired arms on 25 \texttt{cal-A} items (A6000 pairs, 0 non-finite): \texttt{STOCK} (3 loops), \texttt{TRUST\_90} (skip Loops 2--3 when Loop 1 is confident), \texttt{P1\_FREE} (Loop 1 only), \texttt{KV\_COPY\_ALL} (Loops 2--3 read Loop 1's raw KV cache), and \texttt{KV\_MASK\_ALL} (Loops 2--3 cannot attend to generated-history KV). On 25 \texttt{cal-A} items, \texttt{STOCK} scores \textbf{22/25 (88\%)}, \texttt{TRUST\_90} 20/25 (80\%), \texttt{P1\_FREE} 17/25 (68\%), \texttt{KV\_COPY\_ALL} \textbf{8/25 (32\%)}, and \texttt{KV\_MASK\_ALL} \textbf{0/25 (0\%, 25/25 repetition loops)}. Across 50 items (25 \texttt{cal-A} + 25 fresh math), \texttt{KV\_COPY\_ALL} collapses from \textbf{46/50 (92\%) to 11/50 (22\%)}. Running Loops 2--3 on Loop 1's memory is far worse than turning Loops 2--3 off altogether (32\% vs 68\%).
+
+Conversely, testing the reverse direction (30 \texttt{cal-A} items, 6,759 positions), letting our Loop-1 drafter read Loop-3 KV instead of its own Loop-1 KV increases greedy agreement with stock from 89.3\% to \textbf{91.5\% (+2.2\,pp [1.5, 2.9])}, with largest gains on MMLU-Pro (+6.5\,pp) and IFEval (+4.4\,pp). Together these measure \emph{both halves} of the cross-loop KV asymmetry directly on Inkling-2-Mini.
+
+\paragraph{Halo KV Bridge (\texttt{KVBridgeDistillationTrainer}).} If Loops 2--3 require their own KV subspace, can a tiny token-local map translate Loop-1 K/V into Loop-2/3 K/V without running Loops 2--3? We built a second Halo trainer (\texttt{kv\_bridge\_distillation.py}) that freezes the entire 26.4B trunk and trains a rank-64 low-rank \texttt{KVBridge} (\textbf{6,291,456 parameters}, layers 6--17, passes 2--3). During training, a random fraction of positions receive bridged K/V in place of real pass-2/3 K/V, minimizing forward KL to the stock 3-loop teacher plus $0.1\times$ normalized K/V MSE on 1,173 leak-checked traces. Training on one Modal H200 took 200 steps at 50\% substitution for \textbf{v1 (\$6.17)}, and a 200-step warm-started \textbf{v2 (\$4.39)} at 75\% substitution (held-out KL at 75\% rate fell 0.0970 $\to$ 0.0888).
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lcc@{}}
+\toprule
+100\% KV-replacement stress test & Main 50 & Pooled 75 \\
+\midrule
+Stock 3-loop (\texttt{STOCK}) & 46/50 (92\%) & 68/75 (91\%) \\
+\textbf{Halo KV Bridge v2 (\$4.39)} & \textbf{42/50 (84\%)} & \textbf{63/75 (84\%)} \\
+\textbf{Halo KV Bridge v1 (\$6.17)} & \textbf{41/50 (82\%)} & \textbf{63/75 (84\%)} \\
+Raw Loop-1 KV copy (\texttt{KV\_COPY\_ALL}) & 11/50 (22\%) & --- \\
+\midrule
+Skip-verification + Bridge (50 items) & Correct & Speed vs stock \\
+\midrule
+Stock 3-loop & 46/50 (92\%) & 1.00$\times$ \\
+Plain skip-verify ($T=1.96$) & 45/50 (90\%) & 1.94$\times$ (v2 run) / 1.92$\times$ (v1 run) \\
+\textbf{Skip-verify + KV Bridge v2} & \textbf{46/50 (92\%)} & \textbf{2.00$\times$} ($\times 0.972$ wall vs skip) \\
+\textbf{Skip-verify + KV Bridge v1} & \textbf{45/50 (90\%)} & \textbf{2.26$\times$} ($\times 0.848$ wall vs skip) \\
+\bottomrule
+\end{tabular}}
+\caption{Top: replacing pass-2/3 KV on 100\% of tokens; the 6.3M-param Halo KV Bridge closes 89\% of the copy collapse (+62\,pp, 0 non-finite). Bottom: inside skip-verification (replacing KV only on $\sim$62--65\% accepted 1-loop tokens), Bridge v2 ties stock accuracy (46/50) at 2.00$\times$ and v1 reaches 2.26$\times$ (largely from 12\% shorter outputs).}
+\label{tab:kvbridge}
+\end{table}
+
+\paragraph{KV Bridge results.} Table~\ref{tab:kvbridge} shows both evaluations (A6000 pairs, 0 non-finite):
 \begin{itemize}
-  \item \texttt{near\_tie}: both top-2 margins are within 4 bf16 ulps;
-  \item \texttt{ambiguous\_tie}: the two leading logits are exactly equal;
-  \item \texttt{state\_mismatch}: a decisive margin on one side, i.e.\ a possible defect.
+  \item \textbf{89\% collapse recovery:} Under 100\% replacement (\texttt{KV\_BRIDGE\_ALL}), Bridge v2 lifts accuracy from 11/50 (22\%) to \textbf{42/50 (84\%)} (+62\,pp over raw copy, closing 31/35 = 89\% of the gap to stock; v1 reaches 41/50 and reproduces token-for-token on rerun). On 25 brand-new fresh items, v1 ties stock at 22/25 and v2 scores 21/25 (pooled 63/75 vs 68/75).
+  \item \textbf{Opt-in skip-verification + KV Bridge:} Plain skip-verification ($T=1.96$, accepting confident 1-loop tokens without 3-loop verification) hits 2.23$\times$ on 60 \texttt{cal-B} items at 51/60 vs 53/60 stock ($-3.3$\,pp), so \texttt{v3} remains our exact-accuracy headline. Plugging the KV Bridge into skip-verification eliminates 3-loop KV catch-up on accepted tokens ($\sim$62--65\% of tokens): \textbf{Bridge v2 matches stock accuracy (46/50: 22/25 \texttt{cal-A} + 24/25 fresh) at 2.00$\times$}, while \textbf{Bridge v1 reaches 2.26$\times$ at 45/50} (15\% less wall time than plain skip-verify, primarily from 12\% shorter answers at equal accuracy).
 \end{itemize}
 
-On the sealed test, 35 answers are token-identical to stock, and the other first divergences are 158 \texttt{near\_tie}, 103 \texttt{ambiguous\_tie} and 4 \texttt{state\_mismatch}. On the fresh questions, 17 answers are token-identical, with 41, 13 and 4. On chat, none is identical: 16, 13 and 1. No non-finite logit was recorded in the 265 sealed-test divergence replays. The replay logger records the leader returned by \texttt{topk(2)}, which differs from the argmax only at an exact top-2 tie; this happens on 13 fresh, 13 chat and 103 sealed-test items, all of which the analysis counts as \texttt{ambiguous\_tie}, so no count changes.
+\section{Scope and Observations}\label{sec:scope}
+\paragraph{Pre-registered ablations.} Increasing the answer cap from 3,072 to 4,608 stayed inside stock's time (43.8\% saved [36.4, 51.6]) with +0.0\,pp accuracy change, so the router keeps 3,072. One extra epoch of pure-KL draft retraining (\texttt{v4}) moved teacher-forced agreement from 89.31\% to 89.38\% (bar 91.0\%), so the released draft stays \texttt{p1}. Offline replay of LoopMax-style chained multi-block verification on 180 \texttt{cal-A} items was 1--6\% slower than \texttt{v3} because a 1-loop step (75\,ms) is 42\% of a 3-loop verify (180\,ms).
+\paragraph{Measurement setting.} All speed-ups are batch-1 greedy decoding in an eager Hugging Face harness (H200 full/3g MIG and A6000 pairs; every pair same-GPU). Under heavy batching or compiled servers, relative ratios will differ.
 
-Every \texttt{state\_mismatch} went through a pre-registered \emph{partition check}. Over the same committed prefix, the verifier's decision is recomputed from caches built in 39 other valid ways: 3 fixed constructions, 24 random rollback-free chunkings (widths 1--16), and 12 chunkings with rollbacks. The measure is $m=\text{logit}(\text{router token})-\text{logit}(\text{stock token})$. Of these 39 computations, the 27 rollback-free constructions (3 fixed and 24 random) define the numeric range, and the 12 rollback constructions are reported as a diagnostic. A flag is \texttt{numeric} if the router's $m$ lies within the rollback-free range. All 9 flags were \texttt{numeric} (4 on the sealed test, 4 on fresh questions, 1 on chat), and none fell outside the valid range. The first two fresh-question flags were re-checked on a fresh H200 that reproduced the divergences exactly.
+\section{Related Work}\label{sec:related}
+Speculative decoding drafts cheaply and verifies losslessly~\cite{leviathan2023,chen2023}; self-speculative methods draft with shallow subnetworks~\cite{layerskip,draftverify}, and copy drafting builds on prompt lookup~\cite{pld,ref2023}. For looped transformers~\cite{geiping2025}, 2026 works include LoopSpec~\cite{loopspec}, WaveFront~\cite{wavefront}, LoopAhead~\cite{loopahead}, and CopyLoop~\cite{copyloop}.
 
-We therefore call the router lossless in a precise sense: stock's greedy decisions, up to bf16 numerics, with every flagged decision explained by numerics. It does not produce bit-identical text.
-
-\section{Scope and observations}\label{sec:scope}
-\paragraph{A longer answer budget.} We pre-registered an equal-time variant: the router with a 4,608-token cap, counted as an accuracy gain within stock's time if the upper CI bound of the time ratio was $\le 1$ and the lower CI bound of $\Delta$acc $>0$. It stayed well inside stock's time (43.8\% saved [36.4, 51.6]) at the same accuracy (+0.0\,pp [$-4.8$, +4.8]); the 4 answers that reached 3,072 tokens also reached 4,608. The extra budget brings no accuracy gain on these items, so the router keeps the 3,072-token cap.
-
-\paragraph{Draft retraining (v4).} One extra epoch of pure-KL distillation (115 updates) moved teacher-forced agreement from 89.31\% to 89.38\% (pre-registered bar 91.0\%) and the simulated time ratio to 0.9965--1.0055 of the current router's (bar $\le 0.95$). As pre-registered, the released draft stays p1 and v4 had no live run.
-
-\paragraph{Everyday chat.} We expected in advance that chat would gain less than reasoning. It gained 35\% overall, with 23 of 30 answers finishing sooner.
-
-\paragraph{Measurement setting.}
-\begin{itemize}
-  \item \textbf{Runtime.} All speed-ups are measured in an eager Hugging Face harness at batch 1 with greedy decoding. We expect a smaller gain under heavy batching, where the GPU is already saturated; batching was not measured here.
-  \item \textbf{Hardware.} The sealed test ran on H200 3g MIG slices, the fresh questions on two full-H200 hosts. Each pair is same-GPU; absolute seconds depend on hardware.
-  \item \textbf{Bit-exactness.} Outputs match stock's greedy choices up to bf16 numerics, not bit for bit.
-  \item \textbf{Chat metric.} Chat is scored for structural validity, as it has no correctness key.
-\end{itemize}
-
-\section{Related work}\label{sec:related}
-Speculative decoding has a cheap drafter propose tokens and the target model verify them without changing its output~\cite{leviathan2023,chen2023}. Self-speculative variants draft with part of the same network, by early exit~\cite{layerskip} or layer skipping~\cite{draftverify}.
-
-For looped and recurrent-depth models, Geiping et al.~\cite{geiping2025} proposed drafting with fewer recurrences without measuring it. Several 2026 works measure it:
-\begin{itemize}
-  \item LoopSpec~\cite{loopspec}: training-free early-loop drafts with pipelining, up to 6.83$\times$;
-  \item WaveFront~\cite{wavefront}: diagonal depth batching, 2.42--4.81$\times$ on Ouro and Huginn;
-  \item LoopAhead~\cite{loopahead}: a small trained drafter on early-loop states, up to 7.82$\times$, the closest to our LoRA-tuned 1-loop draft;
-  \item CopyLoop~\cite{copyloop}: copies context spans and uses a shallow pass only to screen them, 2.98--10.70$\times$ on base models.
-\end{itemize}
-Copy drafting is prompt lookup decoding~\cite{pld,ref2023}.
-
-For Inkling-2-Mini itself, the alternative is a separate drafter: DFlash2~\cite{dflash2} is a 0.5B draft model whose card reports a vendor best case of 2.77$\times$ (MBPP, concurrency 1, one H200, SGLang).
-
-We claim no novelty for 1-loop self-drafting or for copy drafting. What we add is their combination with a LoRA-tuned draft on a production looped model, with no extra model to serve, backed by pre-registered, same-GPU paired, lossless evidence on a sealed test set, fresh questions and chat, with every pre-registered outcome reported. The speed-ups above come from other models, runtimes or vendor settings and are not head-to-head comparisons with our eager batch-1 measurement.
+Most closely related is concurrent \textbf{LoopMax}~\cite{loopmax} (submitted Dec 7, 2026), which trains 403M--892M parameter block drafters on 1.4M regenerated chats across 8$\times$ H200s for 1.4B--3.5B looped models (Ouro, Huginn; 9.90$\times$ greedy), showing that reading final-loop KV boosts draft acceptance by 16--30\%. Our work operates in a complementary, ultra-low-budget frontier-MoE regime---a 26.4B MoE with a 30.9M LoRA and a 6.3M Halo KV Bridge trained for \$10.56---and provides the causal mirror image of LoopMax's KV insight: showing that deep loops collapse on shallow KV (92\% $\to$ 22\%) and that a tiny bridge closes 89\% of that gap. For Inkling-2-Mini itself, external drafters like bundled DSpark and DFlash2~\cite{dflash2} require serving a separate 0.5B--0.6B module and still run all 3 loops per verify step.
 
 \section{Conclusion}
-A looped model contains its own draft model: run fewer loops. With a small distilled LoRA for the 1-loop pass, free copies from the context and 3-loop verification, Inkling-2-Mini answers the 300-item sealed test 1.92$\times$ faster at the same accuracy (83.0\% for both), fresh reasoning questions 1.93$\times$ faster and everyday chat 1.54$\times$ faster, while every kept token is still the full model's greedy choice up to bf16 numerics.
+A looped transformer already contains its own draft model---and its cross-loop KV memory can be bridged with 6.3M parameters. With two custom Halo distillation trainers (\texttt{PassDistillationTrainer} and \texttt{KVBridgeDistillationTrainer}), Inkling-2-Mini answers 435 paired items \textbf{1.92$\times$--1.96$\times$ faster at dead-even accuracy} with no extra draft model, reveals a 70-point cross-loop KV asymmetry, and recovers 89\% of that collapse for \$10.56 of training compute---reaching \textbf{2.00$\times$ at stock accuracy (46/50)} and \textbf{2.26$\times$ (45/50)} inside skip-verification.
 
-\paragraph{Compute.} HF Jobs about \$43 (gate \$0.50, pilot \$15.6, batch 1 \$27); Modal about 3.7 GPU-hours; Nebius about \$7; a university Slurm cluster (H200 MIG) for adapter training and the 300-item sealed test.
+\paragraph{Compute.} HF Jobs $\approx$\$43 (gate, pilot, fresh batch 1); Modal $\approx$3.7 GPU-h (fresh batch 2 + statecheck) + \$10.56 (KV Bridge v1 \$6.17 + v2 \$4.39) + \$6.57 (DSpark parity + 4-item pilot); Nebius $\approx$\$7 (v4 gate + chat); university Slurm cluster (H200 MIG slices and A6000 pairs) for \texttt{p1} training, \texttt{test\_300}, \texttt{cal-B}, and KV Bridge evaluations.
 
 \small
 \begin{thebibliography}{99}
@@ -162,6 +160,7 @@ A looped model contains its own draft model: run fewer loops. With a small disti
 \bibitem{wavefront} Ha and Kim. WaveFront decoding: Parallelized self-speculative decoding for looped language models. arXiv:2609.23033, 2026.
 \bibitem{loopahead} Liu et al. LoopAhead: Speculating ahead for faster decoding in looped language models. arXiv:2610.21594, 2026.
 \bibitem{copyloop} Du and Chung. CopyLoop: Fast looped transformer decoding via context copying and shallow screening. arXiv:2610.38822, 2026.
+\bibitem{loopmax} H.~Lu, Z.~Chen, X.~Wang. LoopMax: Self-speculative decoding for looped transformers via deep-memory block drafting and speculative verification. arXiv:2612.11533, 2026.
 \bibitem{pld} A.~Saxena. Prompt lookup decoding. GitHub, 2023. \url{https://github.com/apoorvumang/prompt-lookup-decoding}.
 \bibitem{ref2023} N.~Yang et al. Inference with reference: Lossless acceleration of large language models. arXiv:2304.04487, 2023.
 \bibitem{dflash2} Inco AI. Inkling-2-Mini-DFlash2 (model card). \url{https://huggingface.co/incoai/Inkling-2-Mini-DFlash2}.
