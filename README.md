@@ -12,7 +12,7 @@ Inkling-2-Mini is a 26.4B looped MoE that runs its 12 middle layers three times 
 
 Read the [paper (PDF)](paper/main.pdf) or try the [interactive Hugging Face Space](https://huggingface.co/spaces/tarat122/inkling-selfspec).
 
-![Stock Inkling-2-Mini 126 s per answer vs 65 s with loop-1 drafting: 1.9× faster, 84.0% vs 85.3% correct](paper/figs/fig_bars.png)
+![Inkling-2-Mini answers up to 2.3× faster without an external drafter: stock 1.00×; Part 1, loop-1 drafting, 1.92× at 249/300 correct, the same as stock; Part 2, skip the check plus KV Bridge v2, 2.00× at 46/50, the same as stock; KV Bridge v1, 2.26× at 45/50](paper/figs/fig_speed.png)
 
 ---
 
@@ -42,6 +42,8 @@ Same 50 questions (25 cal-A + 25 fresh), every method paired per question on one
 | Skip the check, no bridge | 45 | 1.92×–1.94× |
 | **Skip the check + KV Bridge v1** | **45** | **2.26×** |
 | **Skip the check + KV Bridge v2** | **46, the same as stock** | **2.00×** |
+
+On the 60 held-back cal-B questions, skipping the check without any bridge ran 2.23× faster at 51/60 correct (stock 53/60).
 
 In the other direction, letting the loop-1 drafter read loop-3 memory raises its agreement with the full model from 89.3% to 91.5% of tokens.
 
